@@ -1,8 +1,12 @@
-# Preferred Partners portal — partners.estimateconsultants.com
+# Professional accounts for firms — partners.estimateconsultants.com
 
-Law firms create a promo code, sign in with an emailed 6-digit code, track referrals and the $50 payments, choose where the $50 goes (PayPal, Venmo, check, or charity — as many payees as they like), request business cards, and print a full-page client flyer with their firm name and code.
+A law office or other firm signs in with an emailed 6-digit code and keeps its clients' vehicles here. For each vehicle the firm can see our value, add notes and documents, order an appraisal at 15% off, pay by card or send the client a link to pay and download, and download the finished appraisal. Kevin is emailed whenever a file needs him; each email links to the office view of that file.
 
-Everything is stored in your existing Google Sheet (tabs **Referral Codes** and **Referral Redemptions**, plus a new **Business Card Requests** tab). The same code works on estimateconsultants.com because it is the same list the shop codes already use. Codes never expire.
+- Sign-in, the firm's code and "clients who started on their own" come from the Appraisals app (Apps Script, below).
+- Vehicles, notes, documents, orders and payments are handled by the main site (`main` repo: `api/partner.js`, `lib/partner.js`). The page for them is `assets/vehicles.js` and `assets/vehicles.css`.
+- The $50 referral payout is no longer shown anywhere on the page (the office records are untouched).
+
+The setup notes below are from the first version (promo codes and payouts) and still describe how the Apps Script side is installed.
 
 ## What is in this folder
 | Folder / file | What it is |
