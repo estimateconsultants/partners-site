@@ -47,30 +47,35 @@
   var METHOD_NAME = { paypal: "PayPal", venmo: "Venmo", check: "Check", charity: "Charity donation" };
 
   /* ===== router ===== */
-  var VIEWS = ["home", "join", "signin", "dashboard"];
+  var VIEWS = ["home", "join", "signin", "dashboard", "v", "c", "o"];
+  var TITLES = { home: "Professional Accounts", join: "Create your account", signin: "Sign in", dashboard: "Your account", v: "Vehicle", c: "Your vehicle", o: "Office" };
   function route() {
-    var h = (location.hash || "#/").replace(/^#\/?/, "").split("?")[0] || "home";
+    var raw = (location.hash || "#/").replace(/^#\/?/, ""), qi = raw.indexOf("?"), parts = (qi < 0 ? raw : raw.slice(0, qi)).split("/"), h = parts[0] || "home";
     if (VIEWS.indexOf(h) < 0) h = "home";
-    if (h === "dashboard" && !state.token) { location.replace("#/signin"); return; }
+    // A signed-out visitor who opens a vehicle link signs in first, then lands on that vehicle.
+    if ((h === "dashboard" || h === "v") && !state.token) { if (h === "v") state.next = location.hash; location.replace("#/signin"); return; }
     if (h === "signin" && state.token) { location.replace("#/dashboard"); return; }
-    show(h);
+    show(h, parts.slice(1).join("/"), qi < 0 ? "" : raw.slice(qi + 1));
   }
-  function show(name) {
+  function show(name, arg, query) {
     $$(".view").forEach(function (v) { var on = v.dataset.view === name; v.classList.remove("on"); if (on) { void v.offsetWidth; v.classList.add("on"); } });
-    document.title = (name === "home" ? "Professional Accounts" : name === "join" ? "Create your code" : name === "signin" ? "Sign in" : "Your account") + " — Estimate Consultants";
+    document.title = TITLES[name] + " — Estimate Consultants";
     window.scrollTo(0, 0);
     renderNav(name);
     if (name === "join") joinReset();
     if (name === "signin") signinReset();
     if (name === "dashboard") loadDashboard();
     if (name === "home") observeReveal();
+    window.ECP_CUR = { name: name, arg: arg || "", query: query || "" }; if (window.ECP) window.ECP.current = window.ECP_CUR;
+    if (window.ECV) window.ECV.show(name, arg || "", query || "");
     var m = $("main"); try { m.focus({ preventScroll: true }); } catch (e) {}
   }
   function renderNav(name) {
     var n = $("navActions");
+    if (name === "c" || name === "o") { n.innerHTML = ""; return; }   // the client's page and the office page have no account menu
     if (state.token) {
       n.innerHTML = (state.me ? '<span class="who">' + esc(state.me.profile.firm) + "</span>" : "") +
-        (name === "dashboard" ? "" : '<a class="btn btn-gold" href="#/dashboard">Dashboard</a>') +
+        (name === "dashboard" ? "" : '<a class="btn btn-gold" href="#/dashboard">Vehicles</a>') +
         '<button class="btn btn-ghost" type="button" id="navOut">Sign out</button>';
       $("navOut").onclick = signOut;
     } else {
@@ -197,7 +202,7 @@
     if (code.length !== 6) return fail("siErr2", "Please enter all 6 digits.");
     var btn = $("siVerify"); busy(btn, true, "Checking…");
     api({ action: "partner_login_verify", email: state.email, otp: code }).then(function (r) {
-      state.token = r.token; store("ecp_token", r.token); state.me = r; location.hash = "#/dashboard";
+      state.token = r.token; store("ecp_token", r.token); state.me = r; var nx = state.next || "#/dashboard"; state.next = ""; location.hash = nx;
     }).catch(function (err) {
       $("siErr2").textContent = err.message; var o = $("otp"); o.classList.remove("shake"); void o.offsetWidth; o.classList.add("shake");
     }).then(function () { busy(btn, false); });
@@ -217,27 +222,11 @@
     function tick(t) { if (!start) start = t; var p = Math.min(1, (t - start) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(from + (to - from) * e); if (p < 1) requestAnimationFrame(tick); }
     requestAnimationFrame(tick);
   }
-  /* Payouts are being phased out: accounts made from Nov 28, 2026 on never see them. An account keeps them when it
-     was made before that date, or already has a payout destination or money earned. */
-  var PAY_END = Date.UTC(2026, 10, 28, 5);
-  function hasPayouts(r) {
-    var s = r.stats || {};
-    if ((r.payees || []).length || s.owedAmount > 0 || s.paidAmount > 0 || s.owed > 0 || s.paid > 0) return true;
-    var since = String((r.profile || {}).since || ""), t = Date.parse(since);
-    if (!since || isNaN(t)) return !store("ecp_new");          // no date to go by: only an account created in this browser since the change is new
-    if (!/\b\d{1,2}(st|nd|rd|th)?,?\s+\d{4}|\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2}/.test(since)) {   // month and year only
-      var d = new Date(t), ym = d.getFullYear() * 12 + d.getMonth();
-      if (ym === 2026 * 12 + 10) return !store("ecp_new");
-      return ym < 2026 * 12 + 10;
-    }
-    return t < PAY_END;
-  }
+  /* Payouts are not offered any more: the page never shows them (the office still has the old records). */
+  function hasPayouts() { return false; }
   function renderDash(r) {
     var p = r.profile, s = r.stats, pay = hasPayouts(r);
     document.body.classList.toggle("no-pay", !pay);
-    var proQ = "pro=" + encodeURIComponent(p.code);
-    $("oVr").href = "https://www.estimateconsultants.com/markettrue-value.html?for=general&" + proQ;
-    $("orderForm").dataset.code = p.code;
     var share = "https://www.estimateconsultants.com/markettrue-value.html?ref=" + encodeURIComponent(p.code);
     if ($("shareLink")) { $("shareLink").value = share; $("shareQr").innerHTML = window.EC_QR.svg(share, { dark: "#17181B", light: "#FFFFFF", margin: 1, label: "QR code for the free offer check" }); }
     $("dashTitle").textContent = p.firm; $("dashCode").textContent = p.code; $("dashSince").textContent = "Professional account" + (p.since ? " since " + p.since : "");
@@ -254,7 +243,7 @@
   }
   function renderRefs(r) {
     var box = $("refs"), list = r.referrals;
-    if (!list.length) { box.innerHTML = '<div class="empty"><b>Your first referral will appear here.</b>Share your flyer or your code <strong>' + esc(r.profile.code) + "</strong> with clients. You'll see each one the moment they use it.</div>"; return; }
+    if (!list.length) { box.innerHTML = '<p class="quiet">Nobody yet. A client who starts with us on their own and types <strong>' + esc(r.profile.code) + "</strong> saves 15% and shows here.</p>"; return; }
     var byId = {}; r.payees.forEach(function (x) { byId[x.id] = x; });
     var noPay = document.body.classList.contains("no-pay");
     var html = '<div class="rtable"><div class="rrow head"><span>Date</span><span>Client</span><span>Status</span><span class="payto">Pay to</span></div>';
@@ -268,14 +257,6 @@
     });
     box.innerHTML = html + "</div>";
   }
-  /* Value a vehicle: opens the free value tool with the VIN and the office code handed over. */
-  $("orderForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var v = $("oVin").value.toUpperCase().replace(/[^A-Z0-9]/g, ""), code = this.dataset.code || "";
-    if (v.length !== 17 || /[IOQ]/.test(v)) { $("oErr").textContent = "Enter the full 17-character VIN (no I, O or Q)."; return; }
-    $("oErr").textContent = "";
-    window.open("https://www.estimateconsultants.com/markettrue-value.html?for=" + encodeURIComponent($("oFor").value) + "&pro=" + encodeURIComponent(code) + "#vin=" + v, "_blank", "noopener");
-  });
   $("refs").addEventListener("change", function (e) {
     var s = e.target.closest("select[data-ref]"); if (!s) return; s.disabled = true;
     api({ action: "partner_assign_payee", token: state.token, referralId: s.dataset.ref, payeeId: s.value }).then(function (r) { state.me = r; renderDash(r); toast("Saved."); })
@@ -490,6 +471,8 @@
     };
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () { return Promise.all($$("img", root).map(function (i) { return i.complete ? 0 : new Promise(function (r) { i.onload = i.onerror = r; }); })); }).then(go);
   };
+
+  window.ECP = { current: window.ECP_CUR || null, state: state, $: $, $$: $$, esc: esc, toast: toast, busy: busy, openModal: openModal, closeModals: closeModals, signOutLocal: signOutLocal };
 
   /* ===== boot ===== */
   $("yr").textContent = new Date().getFullYear();
