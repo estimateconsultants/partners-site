@@ -514,11 +514,27 @@
     }).join('');
     shell('#/tools', '<div class="head"><div><h1>Website tools</h1><p>Put our value tools on your firm’s website. Paste the code where the tool should appear. Visitors who order are linked to your firm by your code, ' + esc(code) + '.</p></div>' +
       '<div class="seg theme-sel"><button data-th="" class="' + (THEME ? '' : 'on') + '">Light</button><button data-th="dark" class="' + (THEME ? 'on' : '') + '">Dark</button></div></div>' +
+      '<section class="card how"><div class="card-b"><h2>How to add a tool to your website</h2>' +
+      '<ol class="how-steps"><li><b>Copy the code</b> for the tool you want below. Your firm code is already in it.</li>' +
+      '<li><b>Open the page</b> on your website where the tool should appear, in your site\u2019s editor.</li>' +
+      '<li><b>Add a code or HTML block</b> there and paste the code into it.</li>' +
+      '<li><b>Save and publish</b> the page, then open it to check the tool shows.</li></ol>' +
+      '<p class="small muted">The tool sizes itself to fit the space. To show more than one tool on the same page, paste each tool\u2019s code where you want it.</p>' +
+      '<details><summary>WordPress</summary><p>Edit the page, press <b>+</b>, choose <b>Custom HTML</b>, paste the code, then press <b>Update</b>.</p></details>' +
+      '<details><summary>Squarespace</summary><p>Edit the page, add a block, choose <b>Code</b>, paste the code, then <b>Save</b>. Squarespace allows code blocks on its Core plan and above.</p></details>' +
+      '<details><summary>Wix</summary><p>In the editor press <b>Add</b>, then <b>Embed code</b>, then <b>Embed HTML</b>. Choose <b>Code</b>, paste the code and press <b>Update</b>. Then drag the box taller (about 900 pixels) so the whole tool shows, since Wix sets that box\u2019s height itself.</p></details>' +
+      '<details><summary>Webflow</summary><p>Drag an <b>Embed</b> element onto the page, paste the code, press <b>Save and close</b>, then publish the site.</p></details>' +
+      '<details><summary>GoDaddy Website Builder</summary><p>Edit the page, add a section, choose <b>HTML</b>, paste the code into it, then publish.</p></details>' +
+      '<details><summary>Someone else manages your website</summary><p>Send them the code with the button below. They paste it where the tool should go, the same way as above.</p>' +
+      '<a class="btn btn-o btn-s" id="mailweb" href="#">' + ic('mail') + '<span>Email the code to your web person</span></a></details>' +
+      '<p class="small muted" style="margin-top:12px">Questions: <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a></p>' +
+      '</div></section>' +
       '<div class="stack">' + cards + '</div>' +
       '<section class="card" style="margin-top:16px"><div class="card-b"><h3>Your client link</h3><p class="small muted" style="margin:4px 0 10px">Send it to a client to start online with us. Their vehicle is added to your list.</p><div class="code" style="margin:0 0 10px">' + esc(L.clientStartLink(code)) + '</div><button class="btn btn-o btn-s" id="cpl">' + ic('copy') + '<span>Copy link</span></button></div></section>');
     $$('[data-copy]').forEach(function (b) { b.onclick = function () { copy(L.embedCode(b.getAttribute('data-copy'), code, THEME)); toast('Code copied'); }; });
     $$('[data-th]').forEach(function (b) { b.onclick = function () { THEME = b.getAttribute('data-th'); toolsPage(); }; });
     $('#cpl').onclick = function () { copy(L.clientStartLink(code)); toast('Link copied'); };
+    var mw = $('#mailweb'); if (mw) { var body = 'Please add our vehicle value tool to our website. Paste the code below on the page where it should appear, in a code or HTML block.\n\n' + L.TOOLS.map(function (t) { return t.name + ':\n' + L.embedCode(t.id, code, THEME); }).join('\n\n') + '\n\nPaste only the tools we want. Each one sizes itself to fit.'; mw.href = 'mailto:?subject=' + encodeURIComponent('Code for our website: vehicle value tool') + '&body=' + encodeURIComponent(body); }
     mountWidgets();
   }
 
