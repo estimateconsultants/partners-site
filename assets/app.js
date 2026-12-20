@@ -1,483 +1,594 @@
-/* Estimate Consultants — Preferred Partners portal (no framework, no dependencies). */
+/* Partner portal (partners.estimateconsultants.com). One page; the server is the office app's /api/partner (reached through
+   this site's own rewrite, vercel.json). Everything shown comes from the office app's real files. */
 (function () {
-  "use strict";
+  'use strict';
+  var L = window.PL;
+  var API = '/api/partner';
+  var KEY = 'ec_partner_session';
+  var S = { token: '', me: null, firm: null, admin: false, services: [], prices: {}, files: null, filter: 'all', q: '', firmView: '', dev: false, google: '' };
+  try { S.token = localStorage.getItem(KEY) || ''; } catch (e) {}
+  var app = document.getElementById('app');
 
-  /* ===== settings ===== */
-  // Same Apps Script web app the main site already uses (Referral Codes / Redemptions live in that Google Sheet).
-  var API = "https://script.google.com/macros/s/AKfycbw9irQ5WbSoTcrPq8d4EU7L0U0pF3XJ-akfX7SS1LvdYOohEtF6-d_967_T-UEhsgrK/exec";
-  var MAIN_SITE = "https://estimateconsultants.com";
-  var PHONE = "910-333-6001", EMAIL = "kevin@estimateconsultants.com";
-  var PRICES = { dvSelf: 299, tl: 299, off: 0.15 };
+  // ------------------------------------------------------------ small helpers
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function $(sel, el) { return (el || document).querySelector(sel); }
+  function $$(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
+  var P = {
+    car: '<path d="M5 16h14M5 16v2.5M19 16v2.5M4 13l1.6-4.2A2 2 0 0 1 7.5 7.5h9a2 2 0 0 1 1.9 1.3L20 13M4 13h16v3H4z"/><circle cx="7.5" cy="13" r=".6"/><circle cx="16.5" cy="13" r=".6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', team: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 14.5c1.6.7 2.6 2.2 3 4.5"/>',
+    code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>', gauge: '<path d="M4.5 16a8 8 0 1 1 15 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14.5" r="1.4"/>',
+    file: '<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z"/><path d="M14 3.5V8h4M9.5 12.5h5M9.5 16h5"/>', up: '<path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/>',
+    down: '<path d="M12 5v11M7.5 11.5L12 16l4.5-4.5M5 19h14"/>', cardi: '<rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M3.5 10h17M7 14.5h3"/>',
+    note: '<path d="M5 4.5h14v11l-4 4H5z"/><path d="M15 19.5v-4h4M8.5 9h7M8.5 12.5h5"/>', link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>', out: '<path d="M14 5h4.5v14H14M10 8l-4 4 4 4M6 12h10"/>',
+    left: '<path d="M14.5 6l-6 6 6 6"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
+    firm: '<path d="M4 20h16M6 20V9l6-4 6 4v11M10 20v-5h4v5"/>', copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V5.5a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>', lock: '<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>', eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'
+  };
+  function ic(n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || '') + '</svg>'; }
+  var MT = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mtg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#d9563a"/><stop offset=".5" stop-color="#d9b56a"/><stop offset="1" stop-color="#1b7f4b"/></linearGradient></defs><circle cx="32" cy="32" r="29" fill="#fff" stroke="#dde4dc" stroke-width="2"/><path d="M13 42a21 21 0 1 1 38 0" fill="none" stroke="url(#mtg)" stroke-width="6" stroke-linecap="round"/><path d="M32 38L45 22" stroke="#18201b" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="38" r="4.5" fill="#1b7f4b"/></svg>';
+  var MTWORD = '<div class="mt">' + MT + '<div class="w"><em>Market</em><b>True</b><small>MARKET VALUE</small></div></div>';
 
-  /* ===== helpers ===== */
-  var $ = function (id) { return document.getElementById(id); };
-  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function money(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
-  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
-  var state = { token: store("ecp_token") || "", me: null, joined: null, email: "" };
+  function toast(text) {
+    var t = document.createElement('div'); t.className = 'toast'; t.innerHTML = ic('check') + '<span>' + esc(text) + '</span>';
+    document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600);
+  }
+  function busy(btn, on) { if (btn) { btn.classList.toggle('busy', !!on); btn.disabled = !!on; } }
+  function errIn(el, msg) { if (el) el.textContent = msg || ''; }
 
-  function api(payload) {
-    return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })
-      .then(function (r) { return r.json(); })
-      .catch(function () { throw new Error("We couldn't reach the server. Please check your connection and try again."); })
-      .then(function (res) {
-        if (res && res.ok === false) {
-          var e = new Error(res.error || "Something went wrong."); e.api = true;
-          if (/session has ended/i.test(e.message)) { signOutLocal(); location.hash = "#/signin"; }
-          throw e;
-        }
-        return res;
+  // ------------------------------------------------------------ the server
+  function api(action, body) {
+    var payload = Object.assign({ action: action, token: S.token }, body || {});
+    return fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, message: 'Something went wrong. Please try again.' }; }); })
+      .catch(function () { return { ok: false, message: 'We couldn’t reach the server. Check your connection and try again.' }; })
+      .then(function (j) {
+        if (j && j.reason === 'session') { signedOut(); throw new Error('session'); }
+        return j || { ok: false, message: 'Something went wrong. Please try again.' };
       });
   }
-  function toast(msg, bad) {
-    var t = document.createElement("div"); t.className = "toast" + (bad ? " bad" : ""); t.textContent = msg; $("toasts").appendChild(t);
-    setTimeout(function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 320); }, 3200);
-  }
-  function busy(btn, on, label) {
-    if (!btn) return; if (on) { btn.dataset.l = btn.textContent; btn.disabled = true; if (label) btn.textContent = label; } else { btn.disabled = false; if (btn.dataset.l) btn.textContent = btn.dataset.l; }
-  }
-  function normCode(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24); }
-  var ICONS = {
-    paypal: '<svg viewBox="0 0 24 24"><path d="M7 21l2-14h6a4 4 0 0 1 0 8h-4"/><path d="M5 21l1.2-8"/></svg>',
-    venmo: '<svg viewBox="0 0 24 24"><path d="M5 6l3 13 7-9c1-1.6 1.5-3 1.5-4.3C16.5 4.8 15.6 4 14 4"/></svg>',
-    check: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h6M15 10h2"/></svg>',
-    charity: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg>'
-  };
-  var METHOD_NAME = { paypal: "PayPal", venmo: "Venmo", check: "Check", charity: "Charity donation" };
-
-  /* ===== router ===== */
-  var VIEWS = ["home", "join", "signin", "dashboard", "v", "c", "o"];
-  var TITLES = { home: "Professional Accounts", join: "Create your account", signin: "Sign in", dashboard: "Your account", v: "Vehicle", c: "Your vehicle", o: "Office" };
-  function route() {
-    var raw = (location.hash || "#/").replace(/^#\/?/, ""), qi = raw.indexOf("?"), parts = (qi < 0 ? raw : raw.slice(0, qi)).split("/"), h = parts[0] || "home";
-    if (VIEWS.indexOf(h) < 0) h = "home";
-    // A signed-out visitor who opens a vehicle link signs in first, then lands on that vehicle.
-    if ((h === "dashboard" || h === "v") && !state.token) { if (h === "v") state.next = location.hash; location.replace("#/signin"); return; }
-    if (h === "signin" && state.token) { location.replace("#/dashboard"); return; }
-    show(h, parts.slice(1).join("/"), qi < 0 ? "" : raw.slice(qi + 1));
-  }
-  function show(name, arg, query) {
-    $$(".view").forEach(function (v) { var on = v.dataset.view === name; v.classList.remove("on"); if (on) { void v.offsetWidth; v.classList.add("on"); } });
-    document.title = TITLES[name] + " — Estimate Consultants";
-    window.scrollTo(0, 0);
-    renderNav(name);
-    if (name === "join") joinReset();
-    if (name === "signin") signinReset();
-    if (name === "dashboard") loadDashboard();
-    if (name === "home") observeReveal();
-    window.ECP_CUR = { name: name, arg: arg || "", query: query || "" }; if (window.ECP) window.ECP.current = window.ECP_CUR;
-    if (window.ECV) window.ECV.show(name, arg || "", query || "");
-    var m = $("main"); try { m.focus({ preventScroll: true }); } catch (e) {}
-  }
-  function renderNav(name) {
-    var n = $("navActions");
-    if (name === "c" || name === "o") { n.innerHTML = ""; return; }   // the client's page and the office page have no account menu
-    if (state.token) {
-      n.innerHTML = (state.me ? '<span class="who">' + esc(state.me.profile.firm) + "</span>" : "") +
-        (name === "dashboard" ? "" : '<a class="btn btn-gold" href="#/dashboard">Vehicles</a>') +
-        '<button class="btn btn-ghost" type="button" id="navOut">Sign out</button>';
-      $("navOut").onclick = signOut;
-    } else {
-      n.innerHTML = name === "signin" ? "" : '<a class="btn btn-ghost" href="#/signin">Sign in</a>';
-      if (name === "home" || name === "signin") n.innerHTML += name === "signin" ? '<a class="btn btn-gold" href="#/join">Create your code</a>' : "";
-    }
-  }
-  function observeReveal() {
-    var els = $$(".view[data-view=home] .steps li, .view[data-view=home] .panel, .view[data-view=home] .closing, .view[data-view=home] .section-head");
-    els.forEach(function (e) { e.classList.add("reveal"); });
-    if (!("IntersectionObserver" in window)) { els.forEach(function (e) { e.classList.add("in"); }); return; }
-    var io = new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add("in"); io.unobserve(x.target); } }); }, { threshold: .12 });
-    els.forEach(function (e) { io.observe(e); });
+  function signedOut() { S.token = ''; S.me = null; S.files = null; try { localStorage.removeItem(KEY); } catch (e) {} route(); }
+  function keep(j) {
+    if (j.token) { S.token = j.token; try { localStorage.setItem(KEY, j.token); } catch (e) {} }
+    if (j.me) { S.me = j.me; S.firm = j.firm; S.admin = !!j.admin; S.services = j.services || []; S.prices = j.prices || {}; S.setup = !!j.setup; }
   }
 
-  /* ===== JOIN ===== */
-  var codeTimer = 0, codeSeq = 0, codeOk = false;
-  function joinReset() {
-    state.joined = null;
-    ["joinForm1", "joinForm2", "joinDone"].forEach(function (id, i) { $(id).hidden = i !== 0; });
-    setProgress(1); $("jErr1").textContent = $("jErr2").textContent = "";
+  // ------------------------------------------------------------ shell
+  var NAV = [['#/', 'Vehicles', 'car'], ['#/add', 'Add vehicle', 'plus'], ['#/values', 'Check a value', 'gauge'], ['#/tools', 'Website tools', 'code'], ['#/team', 'Team', 'team']];
+  var NAV_OFFICE = [['#/', 'All vehicles', 'car'], ['#/firms', 'Firms', 'firm'], ['#/values', 'Check a value', 'gauge']];
+  function shell(active, body) {
+    var nav = S.admin ? NAV_OFFICE : NAV;
+    var links = nav.map(function (n) { return '<a href="' + n[0] + '"' + (n[0] === active ? ' class="on"' : '') + '>' + ic(n[2]) + esc(n[1]) + '</a>'; }).join('');
+    var sub = S.admin ? 'Office view' : (S.firm ? S.firm.name : '');
+    app.innerHTML = '<header class="hd"><div class="hd-in"><a class="brand" href="#/"><span class="lg"><img src="/assets/logo-sm.webp" alt="" width="34" height="27"></span><div><b>Partner Portal</b><span>' + esc(sub) + '</span></div></a>' +
+      '<nav class="nav" aria-label="Portal">' + links + '</nav><div class="hd-r"><div class="who"><b>' + esc(S.me.name || S.me.email) + '</b>' + esc(S.me.email) + '</div>' +
+      '<button class="btn btn-o btn-s" id="so" title="Sign out">' + ic('out') + '<span>Sign out</span></button></div></div>' +
+      '<nav class="tabs-m" aria-label="Portal">' + links + '</nav></header><main class="wrap" id="main">' + body + '</main>';
+    $('#so').onclick = function () { var b = this; busy(b, true); api('pt_signout').catch(function () {}).then(function () { signedOut(); }); };
   }
-  function setProgress(n) { $$("#joinProgress i").forEach(function (i, k) { i.classList.toggle("on", k < n); }); }
-  function swap(hideId, showId) { $(hideId).hidden = true; var s = $(showId); s.hidden = false; s.style.animation = "none"; void s.offsetWidth; s.style.animation = ""; }
-  function suggestCodes(firm) {
-    var words = String(firm || "").toUpperCase().replace(/&/g, " ").replace(/[^A-Z0-9 ]/g, " ").split(/\s+/).filter(function (w) { return w && !/^(THE|AND|OF|LLC|LLP|PLLC|PC|PA|INC|LAW|FIRM|OFFICE|OFFICES|GROUP|ATTORNEYS|ATTORNEY|AT|ASSOCIATES)$/.test(w); });
-    var out = [];
-    if (words.length) { out.push(words.join("").slice(0, 14)); out.push(words[0].slice(0, 12) + "LAW"); if (words.length > 1) out.push(words.map(function (w) { return w[0]; }).join("") + "LAW"); out.push(words[0].slice(0, 10) + "PARTNER"); }
-    var seen = {}; return out.map(normCode).filter(function (c) { if (c.length < 3 || seen[c]) return false; seen[c] = 1; return true; }).slice(0, 4);
-  }
-  function setStatus(kind, msg) {
-    var s = $("jCodeStatus"), f = $("jCode").parentNode; s.className = "status " + (kind || ""); f.classList.toggle("bad", kind === "no");
-    s.innerHTML = kind === "ok" ? '<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>' : kind === "no" ? '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>' : "";
-    $("jErr2").style.color = kind === "ok" ? "var(--ok)" : ""; $("jErr2").textContent = msg || "";
-  }
-  function checkCode() {
-    var code = normCode($("jCode").value); $("jTicket").textContent = code || "YOURCODE"; codeOk = false;
-    clearTimeout(codeTimer);
-    if (!code) { setStatus(""); return; }
-    if (code.length < 3) { setStatus("no", "Codes need at least 3 letters or numbers."); return; }
-    setStatus("wait"); $("jCodeStatus").className = "status wait";
-    var seq = ++codeSeq;
-    codeTimer = setTimeout(function () {
-      api({ action: "partner_check_code", code: code }).then(function (r) {
-        if (seq !== codeSeq) return;
-        codeOk = !!r.available; setStatus(r.available ? "ok" : "no", r.available ? "Available — this one is yours." : r.reason);
-      }).catch(function (e) { if (seq === codeSeq) setStatus("no", e.message); });
-    }, 380);
-  }
-  $("joinForm1").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var firm = $("jFirm").value.trim(), contact = $("jContact").value.trim(), email = $("jEmail").value.trim();
-    if (!firm) return fail("jErr1", "Please enter your firm name.", "jFirm");
-    if (!contact) return fail("jErr1", "Please enter your name.", "jContact");
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return fail("jErr1", "Please enter a valid email address.", "jEmail");
-    $("jErr1").textContent = ""; swap("joinForm1", "joinForm2"); setProgress(2);
-    var sg = suggestCodes(firm); $("jSuggest").innerHTML = sg.map(function (c) { return '<button type="button" data-c="' + esc(c) + '">' + esc(c) + "</button>"; }).join("");
-    if (!$("jCode").value && sg[0]) { $("jCode").value = sg[0]; }
-    checkCode(); setTimeout(function () { $("jCode").focus(); }, 60);
-  });
-  function fail(errId, msg, focusId) { $(errId).textContent = msg; if (focusId) $(focusId).focus(); }
-  $("jSuggest").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; $("jCode").value = b.dataset.c; checkCode(); });
-  $("jCode").addEventListener("input", function () { var p = this.selectionStart, v = normCode(this.value); if (this.value !== v) { this.value = v; try { this.setSelectionRange(p, p); } catch (e) {} } checkCode(); });
-  $("jBack").onclick = function () { swap("joinForm2", "joinForm1"); setProgress(1); };
-  $("joinForm2").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var code = normCode($("jCode").value);
-    if (!code) return fail("jErr2", "Please choose a code.", "jCode");
-    var btn = $("jCreate"); busy(btn, true, "Creating…");
-    api({ action: "partner_signup", firm: $("jFirm").value, contact: $("jContact").value, phone: $("jPhone").value, email: $("jEmail").value, code: code })
-      .then(function (r) {
-        state.joined = { firm: r.firm || $("jFirm").value.trim(), code: r.code, email: $("jEmail").value.trim().toLowerCase() };
-        store("ecp_new", "1");
-        $("doneCode").textContent = r.code; $("doneFirm").textContent = state.joined.firm;
-        swap("joinForm2", "joinDone"); setProgress(3);
-      })
-      .catch(function (err) { setStatus("", ""); $("jErr2").style.color = ""; $("jErr2").textContent = err.message; })
-      .then(function () { busy(btn, false); });
-  });
-  $("doneFlyer").onclick = function () { if (state.joined) openFlyer(state.joined.firm, state.joined.code); };
-  $("doneAccount").onclick = function () { state.email = state.joined ? state.joined.email : ""; location.hash = "#/signin"; };
+  function loading(active) { shell(active, '<div class="loader"></div>'); }
 
-  /* ===== SIGN IN ===== */
-  function signinReset() {
-    $("siForm1").hidden = false; $("siForm2").hidden = true; $("siErr1").textContent = $("siErr2").textContent = "";
-    if (state.email) { $("siEmail").value = state.email; }
-    if (state.email && state.autoSend) { state.autoSend = false; sendCode(); }
+  // ------------------------------------------------------------ sign-in and firm set-up
+  function signinPage(msg) {
+    app.innerHTML = '<div class="si"><section class="si-l"><a class="brand" href="#/"><span class="lg"><img src="/assets/logo-sm.webp" alt="" width="34" height="27"></span><div><b>Estimate Consultants</b><span>Partner Portal</span></div></a>' +
+      '<h1>Your clients’ vehicles, appraisals and documents in one place.</h1>' +
+      '<p class="lede">For firms that work with Estimate Consultants. Add a client’s vehicle and see its value from current market data, order the Valuation Report or a certified appraisal, and follow every file to the finished documents.</p>' +
+      '<ul>' +
+      '<li>' + ic('gauge') + '<div><b>Instant values</b>MarketTrue Market Value from matching vehicles for sale and sold near the client, not a formula.</div></li>' +
+      '<li>' + ic('file') + '<div><b>Certified appraisals</b>Reviewed and signed by our appraiser, delivered here and to your client.</div></li>' +
+      '<li>' + ic('car') + '<div><b>Every file, one list</b>Status, payments, documents and notes for each client’s vehicle.</div></li>' +
+      '<li>' + ic('code') + '<div><b>Tools for your website</b>Our value tools on your own site, under your firm’s name.</div></li>' +
+      '</ul><p class="fine">Estimate Consultants is an independent vehicle appraisal firm, not a law firm, and does not give legal advice.</p></section>' +
+      '<section class="si-r"><div class="si-card"><h2>Sign in</h2><p>Use your work Google account. Each person at your firm signs in with their own account.</p>' +
+      '<div class="gbtn" id="gbtn"><div class="loader" style="padding:6px 0"></div></div><p class="err" id="serr">' + esc(msg || '') + '</p>' +
+      '<p class="small muted" style="margin-top:22px">New firm? Sign in and set up your firm’s account in one step. Questions? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a>.</p>' +
+      '<div id="devbox"></div></div></section></div>';
+    api('pt_signin').then(function (j) {
+      S.google = j.google || ''; S.dev = !!j.dev;
+      if (S.dev) devButtons();
+      if (!S.google) { $('#gbtn').innerHTML = '<p class="small muted">Google sign-in is not set up yet.</p>'; return; }
+      loadGoogle(function () {
+        try {
+          window.google.accounts.id.initialize({ client_id: S.google, callback: function (r) { googleDone(r.credential); }, ux_mode: 'popup', auto_select: false });
+          $('#gbtn').innerHTML = '';
+          window.google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular', width: 320 });
+        } catch (e) { $('#gbtn').innerHTML = '<p class="small muted">Google sign-in didn’t load. Reload the page to try again.</p>'; }
+      });
+    }).catch(function () {});
   }
-  function sendCode() {
-    var email = $("siEmail").value.trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return fail("siErr1", "Please enter a valid email address.", "siEmail");
-    var btn = $("siSend"); busy(btn, true, "Sending…");
-    api({ action: "partner_login_request", email: email }).then(function () {
-      state.email = email; $("siSent").textContent = "If " + email + " is registered, a 6-digit code is on its way. It expires in 10 minutes.";
-      $("siErr1").textContent = ""; swap("siForm1", "siForm2"); otpClear(); $$("#otp input")[0].focus();
-    }).catch(function (e) {
-      if (/just sent/i.test(e.message) && state.email === email) { swap("siForm1", "siForm2"); otpClear(); $$("#otp input")[0].focus(); toast("Your code is on its way."); }
-      else $("siErr1").textContent = e.message;
-    }).then(function () { busy(btn, false); });
+  function loadGoogle(done) {
+    if (window.google && window.google.accounts) return done();
+    var s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = done;
+    s.onerror = function () { $('#gbtn').innerHTML = '<p class="small muted">Google sign-in didn’t load. Reload the page to try again.</p>'; };
+    document.head.appendChild(s);
   }
-  $("siForm1").addEventListener("submit", function (e) { e.preventDefault(); sendCode(); });
-  $("siChange").onclick = function () { swap("siForm2", "siForm1"); $("siEmail").focus(); };
-  $("siResend").onclick = function () {
-    api({ action: "partner_login_request", email: state.email }).then(function () { toast("A new code is on its way."); otpClear(); $$("#otp input")[0].focus(); })
-      .catch(function (e) { toast(e.message, true); });
-  };
-  var otpIn = $$("#otp input");
-  function otpClear() { otpIn.forEach(function (i) { i.value = ""; }); $("siErr2").textContent = ""; }
-  function otpValue() { return otpIn.map(function (i) { return i.value; }).join(""); }
-  otpIn.forEach(function (inp, i) {
-    inp.addEventListener("input", function () {
-      this.value = this.value.replace(/\D/g, "").slice(-1);
-      if (this.value && otpIn[i + 1]) otpIn[i + 1].focus();
-      if (otpValue().length === 6) $("siForm2").requestSubmit();
-    });
-    inp.addEventListener("keydown", function (e) { if (e.key === "Backspace" && !this.value && otpIn[i - 1]) { otpIn[i - 1].focus(); otpIn[i - 1].value = ""; } if (e.key === "ArrowLeft" && otpIn[i - 1]) otpIn[i - 1].focus(); if (e.key === "ArrowRight" && otpIn[i + 1]) otpIn[i + 1].focus(); });
-    inp.addEventListener("paste", function (e) {
-      var t = (e.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "").slice(0, 6); if (!t) return; e.preventDefault();
-      t.split("").forEach(function (c, k) { if (otpIn[k]) otpIn[k].value = c; }); (otpIn[Math.min(t.length, 5)]).focus(); if (t.length === 6) $("siForm2").requestSubmit();
-    });
-  });
-  $("siForm2").addEventListener("submit", function (e) {
-    e.preventDefault(); var code = otpValue();
-    if (code.length !== 6) return fail("siErr2", "Please enter all 6 digits.");
-    var btn = $("siVerify"); busy(btn, true, "Checking…");
-    api({ action: "partner_login_verify", email: state.email, otp: code }).then(function (r) {
-      state.token = r.token; store("ecp_token", r.token); state.me = r; var nx = state.next || "#/dashboard"; state.next = ""; location.hash = nx;
-    }).catch(function (err) {
-      $("siErr2").textContent = err.message; var o = $("otp"); o.classList.remove("shake"); void o.offsetWidth; o.classList.add("shake");
-    }).then(function () { busy(btn, false); });
-  });
-  function signOutLocal() { state.token = ""; state.me = null; store("ecp_token", null); }
-  function signOut() { var t = state.token; signOutLocal(); api({ action: "partner_logout", token: t }).catch(function () {}); location.hash = "#/"; renderNav("home"); toast("You're signed out."); }
+  function googleDone(credential) {
+    $('#gbtn').innerHTML = '<div class="loader" style="padding:6px 0"></div>';
+    api('pt_google', { credential: credential }).then(function (j) {
+      if (!j.ok) return signinPage(j.message);
+      keep(j); route();
+    }).catch(function () {});
+  }
+  // Local development only: the dev server (office dev/partner-dev.js) answers pt_signin with dev: true.
+  function devButtons() {
+    $('#devbox').innerHTML = '<div class="dev"><p class="small muted">Local test sign-in</p><div class="row" style="margin-top:8px"><button class="btn btn-o btn-s" data-e="riley.sample@example.com">Test firm admin</button><button class="btn btn-o btn-s" data-e="pat.paralegal@example.com">Test firm staff</button><button class="btn btn-o btn-s" data-e="new.firm@example.com">New firm</button><button class="btn btn-o btn-s" data-e="kevin@estimateconsultants.com">Office</button></div></div>';
+    $$('#devbox button').forEach(function (b) { b.onclick = function () { busy(b, true); fetch('/dev/signin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: b.getAttribute('data-e') }) }).then(function (r) { return r.json(); }).then(function (j) { keep(j); route(); }); }; });
+  }
 
-  /* ===== DASHBOARD ===== */
-  function loadDashboard() {
-    if (state.me && state.me.profile) renderDash(state.me);
-    else $("refs").innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
-    api({ action: "partner_me", token: state.token }).then(function (r) { state.me = r; renderDash(r); renderNav("dashboard"); }).catch(function (e) { if (!e.api || !/session/i.test(e.message)) toast(e.message, true); });
-  }
-  function countUp(el, to, fmt) {
-    var from = parseFloat(el.dataset.v || "0"), start = null, dur = 700; el.dataset.v = to;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || from === to) { el.textContent = fmt(to); return; }
-    function tick(t) { if (!start) start = t; var p = Math.min(1, (t - start) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(from + (to - from) * e); if (p < 1) requestAnimationFrame(tick); }
-    requestAnimationFrame(tick);
-  }
-  /* Payouts are not offered any more: the page never shows them (the office still has the old records). */
-  function hasPayouts() { return false; }
-  function renderDash(r) {
-    var p = r.profile, s = r.stats, pay = hasPayouts(r);
-    document.body.classList.toggle("no-pay", !pay);
-    var share = "https://www.estimateconsultants.com/markettrue-value.html?ref=" + encodeURIComponent(p.code);
-    if ($("shareLink")) { $("shareLink").value = share; $("shareQr").innerHTML = window.EC_QR.svg(share, { dark: "#17181B", light: "#FFFFFF", margin: 1, label: "QR code for the free offer check" }); }
-    $("dashTitle").textContent = p.firm; $("dashCode").textContent = p.code; $("dashSince").textContent = "Professional account" + (p.since ? " since " + p.since : "");
-    countUp($("stSubmitted"), s.submitted, function (v) { return Math.round(v); });
-    countUp($("stAppraisals"), s.appraisals, function (v) { return Math.round(v); });
-    countUp($("stOwed"), s.owedAmount, function (v) { return money(v); });
-    countUp($("stPaid"), s.paidAmount, function (v) { return money(v); });
-    $("stOwedN").textContent = s.owed ? s.owed + " referral" + (s.owed > 1 ? "s" : "") + " · $" + s.amount + " each" : "";
-    $("stPaidN").textContent = s.paid ? s.paid + " payment" + (s.paid > 1 ? "s" : "") + " sent" : "";
-    var vb = $("verifyBanner"); vb.hidden = true;
-    $("profile").innerHTML = [["Firm", p.firm], ["Contact", p.contact], ["Email", p.email], ["Phone", p.phone || "—"]].map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("");
-    $("cardsNote").textContent = p.cardsAt ? "Last requested " + p.cardsAt + ". Need more? We'll ship them to your office." : "Running low? Request more and we'll ship them to your office.";
-    renderRefs(r); renderPayees(r);
-  }
-  function renderRefs(r) {
-    var box = $("refs"), list = r.referrals;
-    if (!list.length) { box.innerHTML = '<p class="quiet">Nobody yet. A client who starts with us on their own and types <strong>' + esc(r.profile.code) + "</strong> saves 15% and shows here.</p>"; return; }
-    var byId = {}; r.payees.forEach(function (x) { byId[x.id] = x; });
-    var noPay = document.body.classList.contains("no-pay");
-    var html = '<div class="rtable"><div class="rrow head"><span>Date</span><span>Client</span><span>Status</span><span class="payto">Pay to</span></div>';
-    list.forEach(function (x) {
-      var pill = x.state === "paid" ? '<span class="pill paid">' + (noPay ? "Appraisal done" : "Paid") + "</span>" : x.state === "owed" ? (noPay ? '<span class="pill owed">Appraisal started</span>' : '<span class="pill owed">$' + r.stats.amount + " on the way</span>") : '<span class="pill submitted">Code used</span>';
-      var pay;
-      if (x.state === "paid") pay = '<span class="meta">' + esc(x.payeeLabel || "—") + "<br>" + (x.paidOn ? "Paid " + esc(x.paidOn) : "") + (x.reference ? " · " + esc(x.reference) : "") + "</span>";
-      else if (!r.payees.length) pay = '<span class="meta">Add a destination to choose</span>';
-      else pay = '<select class="sel" data-ref="' + x.id + '" aria-label="Who should be paid for this referral">' + r.payees.map(function (y) { return '<option value="' + esc(y.id) + '"' + (y.id === x.payeeId ? " selected" : "") + ">" + esc(y.label) + " · " + METHOD_NAME[y.method] + "</option>"; }).join("") + "</select>";
-      html += '<div class="rrow"><span class="date">' + esc(x.submitted) + '</span><div class="client"><b>' + esc(x.vehicle || "Vehicle pending") + "</b><span>" + esc(x.client) + "</span></div><div>" + pill + '</div><div class="payto">' + pay + "</div></div>";
-    });
-    box.innerHTML = html + "</div>";
-  }
-  $("refs").addEventListener("change", function (e) {
-    var s = e.target.closest("select[data-ref]"); if (!s) return; s.disabled = true;
-    api({ action: "partner_assign_payee", token: state.token, referralId: s.dataset.ref, payeeId: s.value }).then(function (r) { state.me = r; renderDash(r); toast("Saved."); })
-      .catch(function (err) { toast(err.message, true); loadDashboard(); });
-  });
-  function renderPayees(r) {
-    var box = $("payees");
-    if (!r.payees.length) { box.innerHTML = '<div class="empty" style="padding:14px 4px 18px"><b style="font-size:22px">Choose where the $50 goes</b>PayPal, Venmo, check, or a charity of your choice.</div>'; return; }
-    box.innerHTML = r.payees.map(function (x) {
-      var def = x.id === r.defaultId, det = x.method === "charity" ? x.detail + (x.extra ? "\n" + x.extra : "") : x.detail;
-      return '<div class="payee' + (def ? " def" : "") + '"><div class="mico">' + ICONS[x.method] + '</div><div><b>' + esc(x.label) + '</b><small>' + METHOD_NAME[x.method] + "</small><small>" + esc(det) + "</small>" + (def ? '<span class="tag">Default</span>' : "") + '</div><div class="mini">' +
-        (def ? "" : '<button type="button" data-act="def" data-id="' + esc(x.id) + '">Make default</button>') + '<button type="button" data-act="edit" data-id="' + esc(x.id) + '">Edit</button><button type="button" data-act="del" data-id="' + esc(x.id) + '">Remove</button></div></div>';
-    }).join("");
-  }
-  function savePayees(list, def, okMsg) {
-    return api({ action: "partner_save_payees", token: state.token, payees: list, defaultId: def }).then(function (r) { state.me = r; renderDash(r); toast(okMsg || "Saved."); return r; });
-  }
-  $("payees").addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-act]"); if (!b || !state.me) return;
-    var id = b.dataset.id, list = state.me.payees.slice(), act = b.dataset.act;
-    if (act === "edit") return openPayee(list.filter(function (x) { return x.id === id; })[0]);
-    if (act === "def") return savePayees(list, id, "Default updated.").catch(function (er) { toast(er.message, true); });
-    if (act === "del") {
-      if (!confirm("Remove this payout destination? Referrals assigned to it will use your default.")) return;
-      list = list.filter(function (x) { return x.id !== id; }); savePayees(list, state.me.defaultId === id ? "" : state.me.defaultId, "Removed.").catch(function (er) { toast(er.message, true); });
-    }
-  });
-  $("copyCode").onclick = function () {
-    var c = $("dashCode").textContent, b = this;
-    (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).catch(function () { var t = document.createElement("textarea"); t.value = c; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) {} t.remove(); })
-      .then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1600); });
-  };
-  if ($("copyShare")) $("copyShare").onclick = function () {
-    var c = $("shareLink").value, b = this;
-    (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).catch(function () { $("shareLink").select(); try { document.execCommand("copy"); } catch (e) {} })
-      .then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1600); });
-  };
-  if ($("printShare")) $("printShare").onclick = function () {
-    if (!state.me) return; var p = state.me.profile, link = $("shareLink").value, w = window.open("", "_blank"); if (!w) return;
-    w.document.write('<!doctype html><title>Free offer check</title><style>body{font-family:Arial,sans-serif;margin:0;display:flex;justify-content:center}.c{width:4in;border:2px solid #17181B;border-radius:16px;padding:22px;margin:30px;text-align:center}h1{font-size:22px;margin:0 0 6px}p{font-size:14px;margin:6px 0}svg{width:2.2in;height:2.2in}@media print{.c{margin:0}}</style>' +
-      '<div class="c"><h1>Car totaled?</h1><p>Scan to see your car&rsquo;s market value free and check the insurance offer.</p>' + window.EC_QR.svg(link, { dark: "#17181B", light: "#FFFFFF", margin: 1 }) +
-      '<p><b>Estimate Consultants</b> &middot; estimateconsultants.com</p><p style="font-size:12px;color:#555">Courtesy of ' + esc(p.firm) + '</p></div><script>setTimeout(function(){print()},300)</' + 'script>');
-    w.document.close();
-  };
-  $("dashFlyer").onclick = function () { if (state.me) openFlyer(state.me.profile.firm, state.me.profile.code); };
-  $("dashChecklist").onclick = function () { if (state.me) openFlyer(state.me.profile.firm, state.me.profile.code, "checklist"); };
-  function calcSnippet(code) {
-    var src = "https://www.estimateconsultants.com/embed/dv-calculator.html?ref=" + encodeURIComponent(code);
-    return '<iframe id="ec-dv-calc" src="' + src + '" title="Free diminished value calculator" width="100%" height="1150" style="border:0;max-width:620px;display:block;margin:0 auto" loading="lazy"></iframe>\n' +
-      '<p style="text-align:center;font-size:13px">Free diminished value calculator by <a href="https://www.estimateconsultants.com/diminished-value-calculator.html">Estimate Consultants</a></p>\n' +
-      "<script>window.addEventListener('message',function(e){if(e.origin==='https://www.estimateconsultants.com'&&e.data&&e.data.type==='ec-calc-height'){document.getElementById('ec-dv-calc').style.height=(e.data.height+20)+'px'}});</" + "script>";
-  }
-  $("dashCalc").onclick = function () {
-    if (!state.me) return;
-    var code = state.me.profile.code;
-    $("calcTitle").textContent = "Calculator for your website";
-    $("calcCredit").textContent = "Clients who text or email us from the calculator are credited to your code.";
-    $("calcPreview").textContent = "Preview the calculator";
-    $("calcCode").textContent = calcSnippet(code);
-    $("calcPreview").href = "https://www.estimateconsultants.com/embed/dv-calculator.html?ref=" + encodeURIComponent(code);
-    $("copyCalc").textContent = "Copy code";
-    openModal("calcModal");
-  };
-  function mtSnippet(code) {
-    var src = "https://www.estimateconsultants.com/embed/markettrue.html?ref=" + encodeURIComponent(code);
-    return '<iframe id="ec-mt" src="' + src + '" title="Free car value by VIN" width="100%" height="1100" style="border:0;max-width:680px;display:block;margin:0 auto" loading="lazy"></iframe>\n' +
-      '<p style="text-align:center;font-size:13px">Free car value by VIN: <a href="https://www.estimateconsultants.com/markettrue-value.html">MarketTrue Value</a> by Estimate Consultants</p>\n' +
-      "<script>window.addEventListener('message',function(e){if(e.origin==='https://www.estimateconsultants.com'&&e.data&&e.data.type==='ec-mt-height'){document.getElementById('ec-mt').style.height=(e.data.height+20)+'px'}});</" + "script>";
-  }
-  $("dashMt").onclick = function () {
-    if (!state.me) return;
-    var code = state.me.profile.code;
-    $("calcTitle").textContent = "MarketTrue Value for your website";
-    $("calcCredit").textContent = "Customers who look up their car through it are credited to your code.";
-    $("calcCode").textContent = mtSnippet(code);
-    $("calcPreview").href = "https://www.estimateconsultants.com/embed/markettrue.html?ref=" + encodeURIComponent(code);
-    $("calcPreview").textContent = "Preview MarketTrue Value";
-    $("copyCalc").textContent = "Copy code";
-    openModal("calcModal");
-  };
-  $("copyCalc").onclick = function () {
-    var c = $("calcCode").textContent, b = this;
-    (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).catch(function () { var t = document.createElement("textarea"); t.value = c; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) {} t.remove(); })
-      .then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy code"; }, 1600); });
-  };
-
-  /* ===== modals ===== */
-  var lastFocus = null;
-  function openModal(id) { lastFocus = document.activeElement; var m = $(id); m.hidden = false; document.body.style.overflow = "hidden"; var f = m.querySelector("input:not([type=radio]):not([type=checkbox]),button.btn"); if (f) setTimeout(function () { try { f.focus(); } catch (e) {} }, 60); }
-  function closeModals() { $$(".overlay").forEach(function (m) { m.hidden = true; }); document.body.style.overflow = ""; if (lastFocus) try { lastFocus.focus(); } catch (e) {} }
-  document.addEventListener("click", function (e) { if (e.target.closest("[data-close]") || (e.target.classList && e.target.classList.contains("overlay"))) closeModals(); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModals(); });
-
-  /* payee form */
-  var editingId = null;
-  var METHOD_UI = {
-    paypal: { label: "PayPal email", type: "email", hint: "We'll send the $50 to this PayPal account.", area: false },
-    venmo: { label: "Venmo username (e.g. @maria-lopez)", type: "text", hint: "We'll send the $50 to this Venmo account.", area: false },
-    check: { label: "Name and mailing address for the check", type: "text", hint: "We'll mail a check to this name and address.", area: true },
-    charity: { label: "Charity name", type: "text", hint: "We'll donate the $50 and email you proof of receipt.", area: false, extra: "Website or city (helps us find the right charity)" }
-  };
-  function applyMethod(m) {
-    var u = METHOD_UI[m], inp = $("pDetail"), ta = $("pDetailArea");
-    $("pDetailLabel").textContent = u.label; $("pHint").textContent = u.hint;
-    inp.hidden = u.area; ta.hidden = !u.area; $("pDetailLabel").setAttribute("for", u.area ? "pDetailArea" : "pDetail");
-    if (!u.area) inp.type = u.type;
-    $("pExtraWrap").hidden = !u.extra; if (u.extra) $("pExtraLabel").textContent = u.extra;
-  }
-  $("pMethod").addEventListener("change", function (e) { if (e.target.name === "pm") applyMethod(e.target.value); });
-  function openPayee(p) {
-    editingId = p ? p.id : null; $("payeeTitle").textContent = p ? "Edit destination" : "Add a destination"; $("pErr").textContent = "";
-    $("pLabel").value = p ? p.label : ""; var m = p ? p.method : "paypal"; $$("input[name=pm]").forEach(function (r) { r.checked = r.value === m; });
-    applyMethod(m); $("pDetail").value = $("pDetailArea").value = p ? p.detail : ""; $("pExtra").value = p ? p.extra || "" : "";
-    openModal("payeeModal");
-  }
-  $("addPayee").onclick = function () { openPayee(null); };
-  $("payeeForm").addEventListener("submit", function (e) {
-    e.preventDefault(); if (!state.me) return;
-    var m = ($$("input[name=pm]").filter(function (r) { return r.checked; })[0] || {}).value || "paypal";
-    var entry = { id: editingId || "", label: $("pLabel").value.trim(), method: m, detail: (METHOD_UI[m].area ? $("pDetailArea").value : $("pDetail").value).trim(), extra: METHOD_UI[m].extra ? $("pExtra").value.trim() : "" };
-    if (!entry.label) { $("pErr").textContent = "Please say who this is for."; return; }
-    if (!entry.detail) { $("pErr").textContent = "Please fill in the payment details."; return; }
-    var list = state.me.payees.slice(); var idx = list.findIndex(function (x) { return x.id === editingId; });
-    if (idx >= 0) list[idx] = entry; else list.push(entry);
-    var btn = $("pSave"); busy(btn, true, "Saving…");
-    savePayees(list, state.me.defaultId, "Destination saved.").then(closeModals).catch(function (er) { $("pErr").textContent = er.message; }).then(function () { busy(btn, false); });
-  });
-
-  /* business card request */
-  $("reqCards").onclick = function () { if (!state.me) return; $("cShip").value = state.me.profile.ship || ""; $("cNote").value = ""; $("cErr").textContent = ""; openModal("cardsModal"); };
-  $("cardsForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    if ($("cShip").value.replace(/\s/g, "").length < 10) { $("cErr").textContent = "Please enter the name and full mailing address to ship to."; return; }
-    var btn = $("cSend"); busy(btn, true, "Sending…");
-    api({ action: "partner_request_cards", token: state.token, ship: $("cShip").value, note: $("cNote").value })
-      .then(function (r) { state.me = r; renderDash(r); closeModals(); toast("Request sent. We'll ship your cards soon."); })
-      .catch(function (er) { $("cErr").textContent = er.message; }).then(function () { busy(btn, false); });
-  });
-
-  /* profile form */
-  $("editProfile").onclick = function () { if (!state.me) return; var p = state.me.profile; $("eFirm").value = p.firm; $("eContact").value = p.contact; $("ePhone").value = p.phone; $("eErr").textContent = ""; openModal("profileModal"); };
-  $("profileForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    api({ action: "partner_update_profile", token: state.token, firm: $("eFirm").value, contact: $("eContact").value, phone: $("ePhone").value })
-      .then(function (r) { state.me = r; renderDash(r); renderNav("dashboard"); closeModals(); toast("Details updated."); }).catch(function (er) { $("eErr").textContent = er.message; });
-  });
-
-  /* ===== FLYER ===== */
-  var flyerCtx = null;
-  function fit(el, maxPx, minPx, availW) { var s = maxPx; el.style.fontSize = s + "px"; while (el.scrollWidth > availW && s > minPx) { s -= 1; el.style.fontSize = s + "px"; } }
-  function flyerHtml(firm, code, withQr) {
-    var off = PRICES.off, r = function (n) { return Math.round(n * (1 - off)); };
-    var logo = '';
-    var qr = withQr ? '<div class="fl-qr">' + window.EC_QR.svg(MAIN_SITE, { dark: "#17181B", light: "#FFFFFF", margin: 1, label: "QR code to estimateconsultants.com" }) + "<span>SCAN TO START</span></div>" : "";
-    return '<div class="flyer">' +
-      '<div class="fl-top"><div class="fl-brandrow"><div class="fl-brand">' + logo + '<span class="lockup"><span class="lk-top">Estimate</span><span class="lk-bot">Consultants</span></span></div><div class="fl-tag">INDEPENDENT VEHICLE APPRAISERS<br>ASCAA-CERTIFIED · LICENSED</div></div><div class="fl-rule"></div>' +
-      '<div class="fl-by">RECOMMENDED BY</div><div class="fl-firm" data-fit="40,22,720">' + esc(firm) + "</div>" +
-      '<div class="fl-head">Make sure your vehicle\'s<br><em>full value</em> is counted.</div>' +
-      '<div class="fl-sub">After a collision, your vehicle can be worth far less than the insurance company\'s first number. <strong>' + esc(firm) + "</strong> works with Estimate Consultants to document what your vehicle is truly worth, so your property damage claim reflects it.</div></div>" +
-      '<div class="fl-body">' +
-      '<div class="fl-code"><div><div class="fl-codelbl">YOUR PARTNER CODE · 15% OFF EVERYTHING</div><div class="fl-codeval" data-fit="64,30,440">' + esc(code) + '</div><div class="fl-codehow">Enter this code in the <b>Partner section at the top of estimateconsultants.com</b> before you submit your vehicle details. The 15% comes off every invoice.</div></div>' + qr + "</div>" +
-      '<div class="fl-cards">' +
-      '<div class="fl-card"><div class="k">VEHICLE REPAIRED · NOT AT FAULT</div><h3>Diminished Value &middot; Self-Service</h3><p>Get a certified appraisal, demand letter template, and instructions. You submit the claim and handle insurer communication.</p><div class="fl-price"><div class="fl-prow h"><span></span><span>STANDARD</span><span class="w">WITH CODE</span></div><div class="fl-prow"><span class="l">One-time fee</span><span class="s">$' + PRICES.dvSelf + '</span><span class="n">$' + r(PRICES.dvSelf) + '</span></div><div class="fl-note"><span><b>No money-back guarantee on self-service.</b> Optional full service is $299 + $199 ($498 total) and we contact the insurer and support our valuation; the $199 isn\'t charged if the insurer\'s offer doesn\'t at least meet the $498 total.</span></div></div></div>' +
-      '<div class="fl-card"><div class="k">TOTAL LOSS · YOUR OWN INSURER</div><h3>Appraisal Clause</h3><p>If your own insurer totals the vehicle with a low offer, we invoke the appraisal clause in your policy and act as your appraiser.</p><div class="fl-price"><div class="fl-prow h"><span></span><span>STANDARD</span><span class="w">WITH CODE</span></div><div class="fl-prow"><span class="l">Flat fee</span><span class="s">$' + PRICES.tl + '</span><span class="n">$' + r(PRICES.tl) + "</span></div></div></div>" +
-      "</div>" +
-      '<div class="fl-steps"><div class="fl-step"><i>1</i><b>Enter your code</b><span>At estimateconsultants.com, in the Partner section.</span></div><div class="fl-step"><i>2</i><b>Tell us about your vehicle</b><span>Year, make, model, mileage and your claim details.</span></div><div class="fl-step"><i>3</i><b>We take it from there</b><span>We document the value and deal with the insurer for you.</span></div></div>' +
-      "</div>" +
-      '<div class="fl-foot"><span>' + PHONE + "</span><span>" + EMAIL + "</span><span>estimateconsultants.com</span></div></div>";
-  }
-  function checklistHtml(firm, code, withQr) {
-    var qr = withQr ? '<div class="fl-qr">' + window.EC_QR.svg(MAIN_SITE, { dark: "#17181B", light: "#FFFFFF", margin: 1, label: "QR code to estimateconsultants.com" }) + "<span>SCAN TO START</span></div>" : "";
-    var box = function (b, t) { return '<li><span class="ck-box"></span><div><b>' + b + "</b>" + (t ? "<span>" + t + "</span>" : "") + "</div></li>"; };
-    return '<div class="flyer">' +
-      '<div class="fl-top"><div class="fl-brandrow"><div class="fl-brand"><span class="lockup"><span class="lk-top">Estimate</span><span class="lk-bot">Consultants</span></span></div><div class="fl-tag">INDEPENDENT VEHICLE APPRAISERS<br>ASCAA-CERTIFIED · LICENSED</div></div><div class="fl-rule"></div>' +
-      '<div class="fl-by">COMPLIMENTS OF</div><div class="fl-firm" data-fit="40,22,720">' + esc(firm) + "</div>" +
-      '<div class="fl-head">After a crash: <em>your vehicle checklist</em></div></div>' +
-      '<div class="fl-body ck-body"><div class="ck-cols">' +
-      '<div><h3 class="ck-h">At the scene</h3><ul class="ck">' +
-      box("Get safe and call 911 if anyone is hurt") + box("Photograph all vehicles, the scene and damage", "Wide shots and close-ups, from every side.") + box("Exchange information", "Names, phone, insurance company and policy number, plate.") + box("Get the police report number") + box("Write down witnesses", "Names and phone numbers.") +
-      '</ul><h3 class="ck-h">In the first few days</h3><ul class="ck">' +
-      box("Report the claim to the insurers", "Yours and the other driver\'s. Write down each claim number.") + box("Keep every receipt", "Towing, rental, storage, repairs.") + box("Ask for the repair estimate in writing") +
-      '</ul></div><div><h3 class="ck-h">Before you sign anything</h3><ul class="ck">' +
-      box("Don\'t sign a release for all property damage too early", "It can end your diminished value claim.") + box("Not your fault? Ask about diminished value", "A repaired car with accident history is worth less. In most states the at-fault insurer owes that loss.") + box("Totaled? Ask for the valuation report", "Check the comparables, trim, options and mileage.") + box("Offer too low? Check your policy\'s appraisal clause", "It lets you dispute your own insurer\'s number.") + box("Save the final repair invoice") +
-      '</ul><h3 class="ck-h">Notes</h3><div class="ck-notes"><span>Police report #</span><span>My claim #</span><span>Other driver\'s claim #</span><span>Adjuster &amp; phone</span></div></div></div>' +
-      '<div class="ck-code"><div><div class="fl-codelbl">YOUR PARTNER CODE · 15% OFF OUR SERVICES</div><div class="fl-codeval" data-fit="56,28,600">' + esc(code) + '</div><div class="ck-how">Questions about your vehicle\'s value or the insurance offer? Call <b>' + PHONE + '</b> or start at estimateconsultants.com and enter this code.</div></div>' + qr + "</div>" +
-      "</div>" +
-      "</div></div>" +
-      '<div class="fl-foot"><span>' + PHONE + "</span><span>" + EMAIL + "</span><span>estimateconsultants.com</span></div></div>";
-  }
-  function docHtml(c, withQr) { return c.kind === "checklist" ? checklistHtml(c.firm, c.code, withQr) : flyerHtml(c.firm, c.code, withQr); }
-  function fitFlyer(root) { $$("[data-fit]", root).forEach(function (el) { var a = el.dataset.fit.split(",").map(Number); fit(el, a[0], a[1], a[2]); }); }
-  function renderFlyerPreview() {
-    if (!flyerCtx) return;
-    var scale = $("flyerScale"), stage = $("flyerStage");
-    var availW = Math.max(240, stage.clientWidth - 36), availH = Math.max(320, window.innerHeight * 0.58);
-    var k = Math.min(1, availW / 816, availH / 1056);
-    scale.innerHTML = '<div class="flyer-inner" style="transform:scale(' + k + ')">' + docHtml(flyerCtx, $("optQr").checked) + "</div>";
-    scale.style.width = Math.round(816 * k) + "px"; scale.style.height = Math.round(1056 * k) + "px"; stage.style.height = "";
-    var run = function () { fitFlyer(scale); }; run(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
-  }
-  function openFlyer(firm, code, kind) { flyerCtx = { firm: firm, code: code, kind: kind || "flyer" }; var ck = flyerCtx.kind === "checklist"; $("flyerKicker").textContent = ck ? "After-a-crash checklist" : "Client flyer"; $("printBtn").querySelector("span").textContent = ck ? "Print checklist" : "Print flyer"; openModal("flyerModal"); renderFlyerPreview(); setTimeout(renderFlyerPreview, 80); }
-  $("optQr").addEventListener("change", renderFlyerPreview);
-  window.addEventListener("resize", function () { if (!$("flyerModal").hidden) renderFlyerPreview(); });
-  $("printBtn").onclick = function () {
-    if (!flyerCtx) return; var b = this; b.classList.add("busy"); b.querySelector("span").textContent = "Preparing";
-    var root = $("printRoot"); root.innerHTML = docHtml(flyerCtx, $("optQr").checked); root.style.display = "block";
-    var go = function () {
-      fitFlyer(root); document.body.classList.add("printing");
-      var done = function () { document.body.classList.remove("printing"); root.style.display = ""; root.innerHTML = ""; b.classList.remove("busy"); b.querySelector("span").textContent = flyerCtx && flyerCtx.kind === "checklist" ? "Print checklist" : "Print flyer"; window.removeEventListener("afterprint", done); };
-      window.addEventListener("afterprint", done);
-      setTimeout(function () { window.print(); if (!("onafterprint" in window)) done(); }, 250);
+  function setupPage() {
+    app.innerHTML = '<div class="wrap" style="max-width:680px;padding-top:48px"><a class="brand" href="#/" style="margin-bottom:28px"><span class="lg"><img src="/assets/logo-sm.webp" alt="" width="34" height="27"></span><div><b>Partner Portal</b><span>' + esc(S.me.email) + '</span></div></a>' +
+      '<div class="card"><div class="card-h"><div><h2>Set up your firm</h2><p class="small muted" style="margin-top:4px">You’ll be your firm’s admin and can add your team next.</p></div></div><form class="card-b" id="sf">' +
+      '<label class="f"><span>Firm name</span><input class="in" name="firmName" autocomplete="organization" required maxlength="100"></label>' +
+      '<div class="f2"><label class="f"><span>Your name</span><input class="in" name="name" autocomplete="name" required maxlength="80" value="' + esc(S.me.name) + '"></label>' +
+      '<label class="f"><span>Firm phone</span><input class="in" name="phone" type="tel" autocomplete="tel" maxlength="20"></label></div>' +
+      '<label class="f"><span>Firm code <span class="muted" style="font-weight:500">(optional)</span></span><input class="in" name="code" maxlength="16" style="text-transform:uppercase"><small>Your clients’ files are linked to your firm by this code. Leave it blank and we’ll make one from your firm’s name.</small></label>' +
+      '<p class="err" id="sferr"></p><div class="box-act"><button class="btn btn-t" type="button" id="sfout">Use another account</button><button class="btn btn-p" type="submit">Create firm account</button></div></form></div></div>';
+    $('#sfout').onclick = function () { api('pt_signout').catch(function () {}).then(signedOut); };
+    $('#sf').onsubmit = function (e) {
+      e.preventDefault(); var f = e.target, b = $('button[type=submit]', f); busy(b, true); errIn($('#sferr'));
+      api('pt_setup', { firmName: f.firmName.value, name: f.name.value, phone: f.phone.value, code: f.code.value }).then(function (j) {
+        busy(b, false); if (!j.ok) return errIn($('#sferr'), j.message); keep(j); location.hash = '#/team'; route(); toast('Firm account created');
+      }).catch(function () {});
     };
-    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () { return Promise.all($$("img", root).map(function (i) { return i.complete ? 0 : new Promise(function (r) { i.onload = i.onerror = r; }); })); }).then(go);
-  };
+  }
 
-  window.ECP = { current: window.ECP_CUR || null, state: state, $: $, $$: $$, esc: esc, toast: toast, busy: busy, openModal: openModal, closeModals: closeModals, signOutLocal: signOutLocal };
+  // ------------------------------------------------------------ vehicles list
+  function listPage(force) {
+    var title = S.admin ? (S.firmView ? 'Firm vehicles' : 'All firm vehicles') : 'Vehicles';
+    if (!S.files || force) loading('#/');
+    var body = { };
+    if (S.admin && S.firmView) body.firm = S.firmView;
+    api('pt_files', body).then(function (j) {
+      if (!j.ok) return shell('#/', '<div class="card card-b err">' + esc(j.message) + '</div>');
+      S.files = j.files; drawList(title);
+    }).catch(function () {});
+    if (S.files && !force) drawList(title);
+  }
+  function drawList(title) {
+    var files = S.files || [];
+    var counts = { all: files.length, action: 0, work: 0, done: 0 };
+    files.forEach(function (f) { counts[L.group(f.status.tone)]++; });
+    var q = S.q.toLowerCase();
+    var shown = files.filter(function (f) {
+      if (S.filter !== 'all' && L.group(f.status.tone) !== S.filter) return false;
+      if (!q) return true;
+      return [f.client, f.vehicle, f.vin, f.id, f.service, f.firm || ''].join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+    var tabs = [['all', 'All'], ['action', 'Needs action'], ['work', 'In progress'], ['done', 'Done']].map(function (t) { return '<button data-f="' + t[0] + '" class="' + (S.filter === t[0] ? 'on' : '') + '">' + t[1] + '<span>' + counts[t[0]] + '</span></button>'; }).join('');
+    var rows = shown.map(function (f) {
+      return '<tr data-id="' + esc(f.id) + '"><td class="c1"><b>' + esc(f.client || 'Client') + '</b><span>' + esc(f.id) + (S.admin ? ' · ' + esc(f.firm || '') : '') + '</span></td><td class="c1"><b>' + esc(f.vehicle) + '</b><span>' + esc(f.service) + '</span></td>' +
+        '<td><span class="st ' + esc(f.status.tone) + '">' + esc(f.status.label) + '</span></td><td>' + (f.due ? '<b class="amt">' + L.money(f.due) + '</b>' : '<span class="muted">—</span>') + '</td><td class="muted small">' + esc(L.dateText(f.added)) + '</td></tr>';
+    }).join('');
+    var cards = shown.map(function (f) {
+      return '<a href="#/v/' + encodeURIComponent(f.id) + '"><div class="t1"><b>' + esc(f.client || 'Client') + '</b><span class="st ' + esc(f.status.tone) + '">' + esc(f.status.label) + '</span></div><div class="t2">' + esc(f.vehicle) + '</div><div class="t3"><span class="muted">' + esc(f.service) + (S.admin ? ' · ' + esc(f.firm || '') : '') + '</span>' + (f.due ? '<b class="amt">' + L.money(f.due) + '</b>' : '') + '</div></a>';
+    }).join('');
+    var empty = !files.length
+      ? '<div class="empty"><h3>No vehicles yet</h3><p>Add a client’s vehicle to see its value and order an appraisal. Clients who start with your firm’s link are added here too.</p>' + (S.admin ? '' : '<a class="btn btn-p" href="#/add">' + ic('plus') + 'Add vehicle</a>') + '</div>'
+      : '<div class="empty"><p>No vehicles match.</p></div>';
+    shell('#/', '<div class="head"><div><h1>' + esc(title) + '</h1>' + (S.admin && S.firmView ? '<p><a href="#/firms">All firms</a> · ' + esc(S.firmView) + '</p>' : '<p>' + (S.admin ? 'Every vehicle firms have added or sent.' : 'Every client vehicle your firm has added or sent.') + '</p>') + '</div>' +
+      (S.admin ? '' : '<a class="btn btn-p" href="#/add">' + ic('plus') + 'Add vehicle</a>') + '</div>' +
+      '<div class="card"><div class="toolbar"><div class="seg" role="tablist">' + tabs + '</div><div class="search">' + ic('search') + '<input class="in" id="q" placeholder="Search client, vehicle or VIN" value="' + esc(S.q) + '" aria-label="Search"></div></div>' +
+      (shown.length ? '<table class="lst"><thead><tr><th>Client</th><th>Vehicle</th><th>Status</th><th>Due</th><th>Added</th></tr></thead><tbody>' + rows + '</tbody></table><div class="cards-m">' + cards + '</div>' : empty) + '</div>');
+    $$('.seg button').forEach(function (b) { b.onclick = function () { S.filter = b.getAttribute('data-f'); drawList(title); }; });
+    $$('tbody tr').forEach(function (tr) { tr.onclick = function () { location.hash = '#/v/' + encodeURIComponent(tr.getAttribute('data-id')); }; });
+    var qi = $('#q'); qi.oninput = function () { S.q = qi.value; var pos = qi.selectionStart; drawList(title); var n = $('#q'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} };
+  }
 
-  /* ===== boot ===== */
-  $("yr").textContent = new Date().getFullYear();
-  window.addEventListener("hashchange", route);
-  // "Finish setting up my account" from the join screen should send the code straight away
-  $("doneAccount").addEventListener("click", function () { state.autoSend = true; });
+  // ------------------------------------------------------------ add a vehicle (stepped)
+  var STATES = 'AL,AK,AZ,AR,CA,CO,CT,DE,DC,FL,GA,HI,ID,IL,IN,IA,KS,KY,LA,ME,MD,MA,MI,MN,MS,MO,MT,NE,NV,NH,NJ,NM,NY,NC,ND,OH,OK,OR,PA,RI,SC,SD,TN,TX,UT,VT,VA,WA,WV,WI,WY'.split(',');
+  var FAULT = [['other', 'The other driver'], ['unins', 'The other driver, who had no insurance'], ['under', 'The other driver, without enough insurance'], ['partly', 'Shared fault'], ['me', 'Our client'], ['open', 'Not decided yet']];
+  var ADD = null;
+  function addPage() {
+    if (!S.firm) { location.hash = '#/'; return; }
+    ADD = ADD || { step: 0, d: { service: '', vin: '', mileage: '', zip: '', year: '', make: '', model: '', trim: '', accState: '', lossDate: '', fault: 'other', prior: 'n', offer: '', asOf: '', clientName: '', clientEmail: '', clientPhone: '', note: '' }, decoded: '' };
+    drawAdd();
+  }
+  function svcName(id) { var s = S.services.filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; }
+  function drawAdd() {
+    var A = ADD, d = A.d, st = A.step;
+    var labels = ['Service', 'Vehicle', 'Claim details', 'Client'];
+    var bar = '<div class="steps">' + labels.map(function (x, i) { return '<i class="' + (i <= st ? 'on' : '') + '"></i>'; }).join('') + '</div><p class="step-l">Step ' + (st + 1) + ' of 4 · ' + labels[st] + '</p>';
+    var h = '';
+    if (st === 0) {
+      var claim = S.services.filter(function (s) { return s.group === 'claim'; }), other = S.services.filter(function (s) { return s.group !== 'claim'; });
+      var row = function (s) { return '<label class="opt' + (d.service === s.id ? ' on' : '') + '"><input type="radio" name="svc" value="' + s.id + '"' + (d.service === s.id ? ' checked' : '') + '><span class="t">' + esc(s.name) + '</span></label>'; };
+      h = '<h2 style="margin-bottom:14px">What does the client need?</h2><div class="opts">' + claim.map(row).join('') + '</div><div class="opt-gap"></div><div class="opts">' + other.map(row).join('') + '</div>';
+    } else if (st === 1) {
+      h = '<h2 style="margin-bottom:14px">The vehicle</h2><label class="f"><span>VIN</span><input class="in" id="vin" maxlength="17" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.04em" value="' + esc(d.vin) + '"></label>' +
+        '<div id="dec">' + decodedHtml() + '</div>' +
+        '<div class="f2"><label class="f"><span>Mileage</span><input class="in" id="mi" inputmode="numeric" maxlength="9" value="' + esc(d.mileage) + '"></label>' +
+        '<label class="f"><span>ZIP code where it’s kept</span><input class="in" id="zip" inputmode="numeric" maxlength="5" value="' + esc(d.zip) + '"></label></div>';
+    } else if (st === 2) {
+      if (d.service === 'dv') {
+        h = '<h2 style="margin-bottom:14px">The accident</h2><div class="f2"><label class="f"><span>State the accident was in</span><select class="in" id="acc"><option value="">Choose</option>' + STATES.map(function (s) { return '<option' + (d.accState === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label>' +
+          '<label class="f"><span>Date of the accident</span><input class="in" id="dol" type="date" value="' + esc(d.lossDate) + '"></label></div>' +
+          '<label class="f"><span>Who was at fault?</span><select class="in" id="fault">' + FAULT.map(function (x) { return '<option value="' + x[0] + '"' + (d.fault === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+          '<label class="f"><span>Any earlier structural damage?</span><select class="in" id="prior"><option value="n"' + (d.prior === 'n' ? ' selected' : '') + '>No</option><option value="unsure"' + (d.prior === 'unsure' ? ' selected' : '') + '>Not sure</option><option value="y"' + (d.prior === 'y' ? ' selected' : '') + '>Yes</option></select></label>';
+      } else if (d.service === 'tl') {
+        h = '<h2 style="margin-bottom:14px">The insurer’s offer</h2><label class="f"><span>Insurer’s value <span class="muted" style="font-weight:500">(optional)</span></span><input class="in" id="offer" inputmode="decimal" placeholder="$" value="' + esc(d.offer) + '"><small>Before sales tax, title and fees. If you don’t have it yet, leave it blank: the insurer’s valuation report can be uploaded on the vehicle’s page.</small></label>';
+      } else if (d.service === 'estate' || d.service === 'divorce' || d.service === 'irs') {
+        h = '<h2 style="margin-bottom:14px">The appraisal date</h2><label class="f"><span>Value as of <span class="muted" style="font-weight:500">(optional)</span></span><input class="in" id="asof" type="date" value="' + esc(d.asOf) + '"><small>For example the date of death, separation or donation. Leave blank for today.</small></label>';
+      } else {
+        h = '<h2 style="margin-bottom:8px">' + esc(svcName(d.service)) + '</h2><p class="muted">Nothing more is needed here. Our appraiser may ask for photos or documents on the vehicle’s page.</p>';
+      }
+    } else {
+      h = '<h2 style="margin-bottom:14px">The client</h2><label class="f"><span>Client’s full name</span><input class="in" id="cn" autocomplete="off" maxlength="80" value="' + esc(d.clientName) + '"></label>' +
+        '<div class="f2"><label class="f"><span>Client’s email <span class="muted" style="font-weight:500">(optional)</span></span><input class="in" id="ce" type="email" autocomplete="off" maxlength="120" value="' + esc(d.clientEmail) + '"></label>' +
+        '<label class="f"><span>Client’s phone <span class="muted" style="font-weight:500">(optional)</span></span><input class="in" id="cp" type="tel" autocomplete="off" maxlength="20" value="' + esc(d.clientPhone) + '"></label></div>' +
+        '<p class="small muted" style="margin:-4px 0 14px">Without the client’s email, emails about this vehicle come to you. Nothing is sent to the client until you send it.</p>' +
+        '<label class="f"><span>Note to us <span class="muted" style="font-weight:500">(optional)</span></span><textarea class="in" id="nt" maxlength="2000">' + esc(d.note) + '</textarea></label>';
+    }
+    shell('#/add', '<div class="box"><div class="head"><div><h1>Add vehicle</h1></div></div><div class="card"><div class="card-b">' + bar + h + '<p class="err" id="aerr"></p>' +
+      '<div class="box-act">' + (st ? '<button class="btn btn-o" id="aback">' + ic('left') + 'Back</button>' : '<span></span>') + '<button class="btn btn-p" id="anext">' + (st === 3 ? 'Add vehicle' : 'Continue') + '</button></div></div></div></div>');
+    if (st) $('#aback').onclick = function () { save(); A.step--; drawAdd(); };
+    $$('input[name=svc]').forEach(function (r) { r.onchange = function () { d.service = r.value; $$('.opt').forEach(function (o) { o.classList.toggle('on', $('input', o).checked); }); }; });
+    if (st === 1) {
+      var vin = $('#vin');
+      vin.oninput = function () { var v = L.cleanVin(vin.value); if (v !== vin.value.toUpperCase()) vin.value = v; d.vin = v; if (L.vinOk(v) && A.decoded !== v) decode(v); };
+      if (L.vinOk(d.vin) && A.decoded !== d.vin) decode(d.vin);
+    }
+    $('#anext').onclick = function () { save(); next(this); };
+    function save() {
+      var g = function (id) { var e = $('#' + id); return e ? e.value.trim() : null; };
+      if (st === 1) { d.vin = L.cleanVin(g('vin')); d.mileage = g('mi').replace(/[^\d]/g, ''); d.zip = g('zip').replace(/\D/g, ''); ['yr', 'mk', 'md'].forEach(function (k, i) { var v = g(k); if (v != null) d[['year', 'make', 'model'][i]] = v; }); }
+      if (st === 2) { if ($('#acc')) { d.accState = g('acc'); d.lossDate = g('dol'); d.fault = g('fault'); d.prior = g('prior'); } if ($('#offer')) d.offer = g('offer'); if ($('#asof')) d.asOf = g('asof'); }
+      if (st === 3) { d.clientName = g('cn'); d.clientEmail = g('ce'); d.clientPhone = g('cp'); d.note = g('nt'); }
+    }
+  }
+  function decodedHtml() {
+    var d = ADD.d;
+    if (ADD.decoding) return '<div class="decoded"><span class="loader" style="padding:0;transform:scale(.6)"></span>Reading the VIN</div>';
+    if (ADD.decoded && ADD.decoded === d.vin && d.make && d.year && !ADD.manual) return '<div class="decoded">' + ic('car') + esc([d.year, d.make, d.model, d.trim].filter(Boolean).join(' ')) + '</div>';
+    if (ADD.manual) return '<div class="f3"><label class="f"><span>Year</span><input class="in" id="yr" inputmode="numeric" maxlength="4" value="' + esc(d.year) + '"></label><label class="f"><span>Make</span><input class="in" id="mk" maxlength="40" value="' + esc(d.make) + '"></label><label class="f"><span>Model</span><input class="in" id="md" maxlength="60" value="' + esc(d.model) + '"></label></div>';
+    return '';
+  }
+  function decode(vin) {
+    ADD.decoding = true; ADD.manual = false; var el = $('#dec'); if (el) el.innerHTML = decodedHtml();
+    fetch('https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/' + vin + '?format=json').then(function (r) { return r.json(); }).then(function (j) {
+      var x = (j.Results || [])[0] || {}, cap = function (s) { return String(s || '').toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }).replace(/\b(Bmw|Gmc|Ram|Mini)\b/g, function (c) { return c.toUpperCase(); }); };
+      var d = ADD.d; if (d.vin !== vin) return;
+      d.year = /^\d{4}$/.test(x.ModelYear || '') ? x.ModelYear : ''; d.make = cap(x.Make); d.model = String(x.Model || '').trim(); d.trim = String(x.Trim || '').trim();
+      ADD.decoded = vin; ADD.manual = !(d.year && d.make);
+    }).catch(function () { ADD.manual = true; ADD.decoded = vin; }).then(function () { ADD.decoding = false; var e = $('#dec'); if (e) e.innerHTML = decodedHtml(); });
+  }
+  function next(btn) {
+    var A = ADD, d = A.d, e = $('#aerr');
+    if (A.step === 0 && !d.service) return errIn(e, 'Choose a service.');
+    if (A.step === 1) {
+      if (!L.vinOk(d.vin) && ['classic', 'custom', 'equip', 'rv'].indexOf(d.service) < 0) return errIn(e, 'Please check the VIN. It has 17 letters and numbers.');
+      if (!(Number(d.mileage) > 0)) return errIn(e, 'Please enter the mileage.');
+      if (!/^\d{5}$/.test(d.zip)) return errIn(e, 'Please enter a 5-digit ZIP code.');
+      if (A.decoding) return errIn(e, 'One moment, the VIN is still being read.');
+    }
+    if (A.step === 2 && d.service === 'dv') {
+      if (!d.accState) return errIn(e, 'Choose the state the accident was in.');
+      if (!d.lossDate) return errIn(e, 'Enter the date of the accident.');
+    }
+    if (A.step < 3) { A.step++; return drawAdd(); }
+    if ((d.clientName || '').split(/\s+/).filter(Boolean).length < 2) return errIn(e, 'Please enter the client’s first and last name.');
+    busy(btn, true); errIn(e);
+    api('pt_add', { service: d.service, zip: d.zip, accState: d.accState, lossDate: d.lossDate, fault: d.fault, prior: d.prior, offer: d.offer, asOf: d.asOf, clientName: d.clientName, clientEmail: d.clientEmail, clientPhone: d.clientPhone, note: d.note,
+      vehicle: { vin: d.vin, mileage: d.mileage, year: d.year, make: d.make, model: d.model, trim: d.trim } }).then(function (j) {
+      busy(btn, false);
+      if (!j.ok) return errIn(e, j.message);
+      ADD = null; S.files = null; location.hash = '#/v/' + encodeURIComponent(j.fileId); toast(j.existing ? 'This vehicle is already on your list' : 'Vehicle added');
+    }).catch(function () {});
+  }
+
+  // ------------------------------------------------------------ one vehicle
+  var CUR = null, POLL = null;
+  function vehiclePage(id) {
+    clearTimeout(POLL);
+    loading(S.admin ? '#/' : '#/');
+    api('pt_file', { fileId: id }).then(function (j) {
+      if (!j.ok) return shell('#/', '<a class="back" href="#/">' + ic('left') + 'Vehicles</a><div class="card card-b">' + esc(j.message) + '</div>');
+      CUR = j.file; drawVehicle();
+      if (CUR.invoices.some(function (i) { return i.status === 'due'; })) api('pt_pay_check', { fileId: id }).then(function (x) { if (x.ok && x.file && x.paid) { CUR = x.file; drawVehicle(); toast('Payment received'); } }).catch(function () {});
+    }).catch(function () {});
+  }
+  function drawVehicle() {
+    var f = CUR;
+    var head = '<a class="back" href="#/">' + ic('left') + (S.admin ? 'All vehicles' : 'Vehicles') + '</a><div class="vh"><div><h1>' + esc(f.client.name) + '</h1><div class="sub"><span>' + esc(f.vehicle) + '</span><span>' + esc(f.service) + '</span>' + (S.admin && f.firm ? '<span>' + esc(f.firm.name) + '</span>' : '') + '</div></div><span class="st ' + esc(f.status.tone) + '" style="font-size:15px;margin-top:8px">' + esc(f.status.label) + '</span></div>';
+    var due = f.invoices.some(function (i) { return i.status === 'due'; });
+    var noValue = !f.values.running && !f.values.dv && !f.values.ours && !f.values.asked && f.docs.length;   // finished by our appraiser: its documents say it
+    var left = [due ? payCard(f) : '', noValue ? '' : valueCard(f), orderCard(f), stepsCard(f), needsCard(f), docsCard(f)].filter(Boolean).join('');
+    var right = [due ? '' : payCard(f), clientCard(f), notesCard(f), detailsCard(f)].filter(Boolean).join('');
+    shell('#/', head + '<div class="grid2"><div class="stack">' + left + '</div><div class="stack">' + right + '</div></div>');
+    wireVehicle();
+    if (f.values.running) watchValue();
+  }
+  function card(title, body, extra) { return '<section class="card"><div class="card-h"><h2>' + title + '</h2>' + (extra || '') + '</div><div class="card-b">' + body + '</div></section>'; }
+  var BEFORE = 'Before sales tax, title and fees';
+  function valueCard(f) {
+    var v = f.values, b = '';
+    if (v.running) {
+      b = MTWORD + '<p style="font-weight:600">Finding matching vehicles near ' + esc(f.zip || 'the client') + '</p><div class="gauge"><div class="bar"><i style="width:' + v.running.pct + '%"></i></div><div class="gl"><span>Searching current listings and sales</span><b id="pct">' + v.running.pct + '%</b></div></div>';
+    } else if (v.dv) {
+      b = MTWORD + '<p class="small muted">Diminished value</p><div class="big">' + L.dollars(v.dv.dv) + '</div><p class="vnote">' + BEFORE + '</p><div style="margin-top:14px">' +
+        '<div class="vrow"><span>Value before the accident</span><b>' + L.dollars(v.dv.before) + '</b></div><div class="vrow"><span>Value after repairs</span><b>' + L.dollars(v.dv.after) + '</b></div></div>';
+    } else if (v.settle && v.ours) {
+      b = MTWORD + '<div class="settle"><small>Estimated appraisal clause settlement</small><b>' + L.dollars(v.settle.low) + ' – ' + L.dollars(v.settle.high) + '</b></div>' +
+        '<div class="vrow"><span>Insurer’s value</span><b>' + (v.theirs ? L.dollars(v.theirs) : '—') + '</b></div><div class="vrow"><span>MarketTrue Market Value</span><b>' + L.dollars(v.ours) + '</b></div><p class="vnote">All values ' + BEFORE.toLowerCase() + ', and before the deductible.</p>';
+    } else if (v.ours) {
+      b = MTWORD + '<div class="big">' + L.dollars(v.ours) + '</div><p class="vnote">' + BEFORE + '. For a vehicle in good condition.</p>' + (v.theirs ? '<div class="vrow" style="margin-top:12px"><span>Insurer’s value</span><b>' + L.dollars(v.theirs) + '</b></div>' : '');
+    } else if (v.asked) {
+      b = MTWORD + '<p style="font-weight:600">Our appraiser is reviewing this value.</p><p class="small muted" style="margin-top:4px">It shows here as soon as it’s confirmed.</p>';
+    } else {
+      b = MTWORD + '<p style="font-weight:600">' + (f.kind === 'dv' ? 'The diminished value shows here once the repair documents are in.' : 'The value shows here once it’s ready.') + '</p><p class="small muted" style="margin-top:4px">Classic, custom and specialty vehicles, and motorcycles, are valued by our appraiser. For an instant value now, use <a href="#/values">Check a value</a>.</p>';
+    }
+    return card('Value', b);
+  }
+  function orderCard(f) {
+    var o = f.orders, boxes = [], chosen = '';
+    var rep = function (cents, btn) { return '<div class="p"><div class="ph"><h3>Valuation Report</h3><span class="pr">' + L.money(cents) + '</span></div><ul><li>' + ic('check') + 'MarketTrue Market Value with every comparable vehicle and adjustment</li><li>' + ic('check') + 'Delivered right away</li><li>' + ic('check') + 'Not certified or signed</li></ul>' + btn + '</div>'; };
+    var cert = function (cents, btn) { return '<div class="p cert"><div class="ph"><h3>Certified appraisal</h3><span class="pr">' + (cents ? L.money(cents) : '') + '</span></div><ul><li>' + ic('check') + 'Reviewed, certified and signed by our appraiser</li><li>' + ic('check') + 'For the insurer, an appraisal clause or official use</li><li>' + ic('check') + 'Delivered here and to your client</li></ul>' + btn + '</div>'; };
+    if (o.dv && o.dv.options.length) {
+      o.dv.options.forEach(function (x) {
+        var on = o.dv.chosen && o.dv.chosen.key === x.key;
+        var btn = '<button class="btn ' + (x.certified ? 'btn-p' : 'btn-o') + ' btn-w" data-dv="' + esc(x.key) + '">' + (on ? (o.dv.chosen.payable ? 'Pay ' + L.money(x.cents) : 'Chosen') : x.certified ? 'Order certified appraisal' : 'Get the Valuation Report') + '</button>';
+        boxes.push(x.certified ? cert(x.cents, btn) : rep(x.cents, btn));
+      });
+      if (o.dv.chosen && o.dv.chosen.next) chosen = '<div class="chosen">' + ic('check') + '<span>' + esc(o.dv.chosen.next) + '</span></div>';
+    } else {
+      if (o.report) boxes.push(rep(o.report.cents, '<button class="btn btn-o btn-w" id="orep">Get the Valuation Report</button>'));
+      if (o.cert) {
+        var btn;
+        if (o.cert.action === 'acv') btn = o.cert.ordered ? '<button class="btn btn-o btn-w" disabled>Ordered</button>' : '<button class="btn btn-p btn-w" id="ocert">Order certified appraisal</button>';
+        else if (o.agreement && o.agreement.url) btn = '<a class="btn btn-p btn-w" href="' + esc(o.agreement.url) + '" target="_blank" rel="noopener">Sign the agreement</a>';
+        else btn = '<button class="btn btn-p btn-w" data-send="1">Send to client to sign</button>';
+        boxes.push(cert(o.cert.cents, btn));
+        if (o.cert.ordered) chosen = '<div class="chosen">' + ic('check') + '<span>Certified appraisal ordered. The fee is due when it’s ready.</span></div>';
+      }
+    }
+    if (!boxes.length) {
+      if (o.agreement && !o.agreement.signed) return card('Agreement', '<p>' + (o.agreement.url ? 'The appraisal agreement is ready to sign.' : 'Waiting for the client to sign the appraisal agreement.') + '</p><div class="row" style="margin-top:12px">' + (o.agreement.url ? '<a class="btn btn-p" href="' + esc(o.agreement.url) + '" target="_blank" rel="noopener">Sign the agreement</a>' : '<button class="btn btn-p" data-send="1">' + ic('mail') + 'Send to client</button>') + '</div>');
+      return '';
+    }
+    return card('Order', '<div class="pick">' + boxes.join('') + '</div>' + chosen + '<p class="small muted" style="margin-top:12px">Values and fees are ' + BEFORE.toLowerCase() + '.</p>');
+  }
+  function stepsCard(f) {
+    if (!f.steps.length) return '';
+    var cur = -1; f.steps.some(function (s, i) { if (!s.done) { cur = i; return true; } return false; });
+    var li = f.steps.map(function (s, i) { return '<li class="' + (s.done ? 'done' : i === cur ? 'now' : '') + '"><span class="d">' + (s.done ? ic('check') : '') + '</span><div><b>' + esc(s.name) + '</b>' + (i === cur && s.note ? '<span class="n">' + esc(s.note) + '</span>' : '') + '</div></li>'; }).join('');
+    var upd = (f.updates || []).slice(0, 3).map(function (u) { return '<div class="note office"><div class="nh"><b>Update</b><span>' + esc(u.date) + '</span></div><p>' + esc(u.text) + '</p></div>'; }).join('');
+    return card('Progress', '<ul class="tl">' + li + '</ul>' + (upd ? '<div style="margin-top:12px;border-top:1px solid var(--line2);padding-top:12px">' + upd + '</div>' : ''));
+  }
+  function needsCard(f) {
+    var list = f.needs.filter(function (n) { return n.id !== 'other' || n.files.length || f.needs.length === 1; });
+    var other = f.needs.filter(function (n) { return n.id === 'other'; })[0];
+    if (!list.length && !other) return '';
+    var row = function (n) {
+      var done = n.done || (n.files.length && !n.back);
+      return '<div class="item"><span class="ic">' + (done ? ic('check') : ic('up')) + '</span><div class="x"><b>' + esc(n.name) + '</b>' + (n.back ? '<span style="color:var(--warn)">' + esc(n.back) + '</span>' : n.note ? '<span>' + esc(n.note) + '</span>' : '') +
+        (n.files.length ? '<div class="files">' + n.files.map(function (x) { return esc(x.name); }).join(', ') + '</div>' : '') + '</div>' +
+        (n.done ? '<span class="ok-line">' + ic('check') + 'Received</span>' : '<label class="btn btn-o btn-s">' + ic('up') + '<span>Upload</span><input type="file" class="sr" data-need="' + esc(n.id) + '" accept="image/*,application/pdf" multiple></label>') + '</div>';
+    };
+    var items = list.filter(function (n) { return n.id !== 'other'; }).map(row).join('') + (other ? row(other) : '');
+    return card('Documents needed', '<p class="small muted" style="margin:-4px 0 12px">PDF or photos, up to 25 MB each.</p>' + items);
+  }
+  function docsCard(f) {
+    if (!f.docs.length) return card('Documents', '<p class="muted">Finished appraisals and documents show here, ready to download.</p>');
+    var items = f.docs.map(function (d) {
+      return '<div class="item"><span class="ic">' + ic('file') + '</span><div class="x"><b>' + esc(d.name.replace(/\.pdf$/i, '')) + '</b><span>PDF</span></div>' +
+        (f.locked ? '<span class="small muted" style="display:flex;gap:6px;align-items:center">' + ic('lock') + 'Opens once paid</span>' : '<button class="btn btn-o btn-s" data-doc="' + esc(d.id) + '" data-name="' + esc(d.name) + '">' + ic('down') + '<span>Download</span></button>') + '</div>';
+    }).join('');
+    return card('Documents', items);
+  }
+  function payCard(f) {
+    if (!f.invoices.length) return '';
+    var items = f.invoices.map(function (i) {
+      var right = i.status === 'due' ? '<button class="btn btn-p btn-s" data-pay="' + esc(i.id) + '">' + ic('cardi') + '<span>Pay ' + L.money(i.cents) + '</span></button>' : '<div style="text-align:right"><div class="amt">' + L.money(i.cents) + '</div><span class="small ' + (i.status === 'paid' ? 'tick' : 'muted') + '">' + (i.status === 'paid' ? 'Paid' + (i.paidAt ? ' ' + esc(i.paidAt) : '') : 'Due when ready') + '</span></div>';
+      return '<div class="inv"><div class="x"><b>' + esc(i.desc) + '</b><span>' + esc(i.note || '') + '</span></div>' + right + '</div>';
+    }).join('');
+    return card('Payments', items + '<p class="small muted" style="margin-top:12px">Card payments on our secure payment page. You can also send your client the link to pay.</p>');
+  }
+  function clientCard(f) {
+    var c = f.client;
+    var b = '<dl class="kv"><dt>Name</dt><dd>' + esc(c.name) + '</dd><dt>Email</dt><dd>' + (c.email ? esc(c.email) : '<span class="muted">Not added. Emails come to you.</span>') + '</dd>' + (c.phone ? '<dt>Phone</dt><dd>' + esc(String(c.phone).replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3')) + '</dd>' : '') + '</dl>';
+    if (c.email) b += '<div class="row" style="margin-top:14px"><button class="btn btn-p btn-s" data-send="1">' + ic('mail') + '<span>Email link to client</span></button><button class="btn btn-o btn-s" id="clink">' + ic('link') + '<span>Copy link</span></button></div><p class="small muted" style="margin-top:10px">The client’s own page for this vehicle: they can sign, pay, upload and download there.</p>';
+    else b += '<form id="cef" class="row" style="margin-top:14px;flex-wrap:nowrap"><input class="in" type="email" name="e" placeholder="Client’s email" aria-label="Client’s email" style="min-height:38px"><button class="btn btn-o btn-s" type="submit">Save</button></form><p class="err" id="ceerr"></p>';
+    return card('Client', b);
+  }
+  function notesCard(f) {
+    var list = f.notes.map(function (n) { return '<div class="note ' + esc(n.side) + '"><div class="nh"><b>' + esc(n.name) + '</b><span>' + esc(L.dateText(n.at)) + '</span></div><p>' + esc(n.body) + '</p></div>'; }).join('');
+    return card('Notes', (list || '<p class="small muted">Notes between your firm and our office. Your client doesn’t see them.</p>') +
+      '<form id="nf" style="margin-top:14px"><textarea class="in" name="t" maxlength="2000" placeholder="Add a note" aria-label="Add a note" style="min-height:70px"></textarea><div class="row" style="margin-top:8px;justify-content:space-between"><span id="nsaved"></span><button class="btn btn-o btn-s" type="submit">Add note</button></div><p class="err" id="nerr"></p></form>');
+  }
+  function detailsCard(f) {
+    return card('Details', '<dl class="kv"><dt>File</dt><dd>' + esc(f.id) + '</dd><dt>VIN</dt><dd>' + esc(f.vin) + '</dd>' + (f.mileage ? '<dt>Mileage</dt><dd>' + Number(f.mileage).toLocaleString('en-US') + '</dd>' : '') + (f.zip ? '<dt>ZIP</dt><dd>' + esc(f.zip) + '</dd>' : '') + (f.accState ? '<dt>Accident state</dt><dd>' + esc(f.accState) + '</dd>' : '') + '<dt>Added</dt><dd>' + esc(L.dateText(f.added)) + '</dd></dl>');
+  }
+
+  function wireVehicle() {
+    var f = CUR, id = f.id;
+    var refresh = function (j) { if (j && j.file) { CUR = j.file; drawVehicle(); } };
+    $$('[data-pay]').forEach(function (b) { b.onclick = function () { busy(b, true); api('pt_pay', { fileId: id, invId: b.getAttribute('data-pay') }).then(function (j) { if (j.ok && j.url) { location.href = j.url; return; } busy(b, false); if (j.paid) { refresh(j); toast('Already paid'); } else alert(j.message || 'Payments aren’t available right now.'); }).catch(function () {}); }; });
+    $$('[data-dv]').forEach(function (b) { b.onclick = function () { busy(b, true); api('pt_dv_option', { fileId: id, choice: b.getAttribute('data-dv') }).then(function (j) { if (j.ok && j.payUrl) { location.href = j.payUrl; return; } busy(b, false); if (!j.ok) return alert(j.message); refresh(j); toast('Saved'); }).catch(function () {}); }; });
+    var orep = $('#orep'); if (orep) orep.onclick = function () { busy(orep, true); api('pt_tl_report', { fileId: id }).then(function (j) { if (j.ok && j.url) { location.href = j.url; return; } busy(orep, false); alert(j.message || 'Please try again.'); }).catch(function () {}); };
+    var ocert = $('#ocert'); if (ocert) ocert.onclick = function () { busy(ocert, true); api('pt_acv_order', { fileId: id }).then(function (j) { busy(ocert, false); if (!j.ok) return alert(j.message); refresh(j); toast('Certified appraisal ordered'); }).catch(function () {}); };
+    $$('[data-send]').forEach(function (b) { b.onclick = function () { sendDialog(b); }; });
+    var cl = $('#clink'); if (cl) cl.onclick = function () { busy(cl, true); api('pt_client_link', { fileId: id }).then(function (j) { busy(cl, false); if (!j.ok) return alert(j.message); copy(j.link); toast('Link copied'); }).catch(function () {}); };
+    var cef = $('#cef'); if (cef) cef.onsubmit = function (e) { e.preventDefault(); var b = $('button', cef); busy(b, true); api('pt_client_save', { fileId: id, clientEmail: cef.e.value }).then(function (j) { busy(b, false); if (!j.ok) return errIn($('#ceerr'), j.message); refresh(j); toast('Saved'); }).catch(function () {}); };
+    var nf = $('#nf'); nf.onsubmit = function (e) { e.preventDefault(); var b = $('button', nf), t = nf.t.value.trim(); if (!t) return; busy(b, true); api('pt_note', { fileId: id, text: t }).then(function (j) { busy(b, false); if (!j.ok) return errIn($('#nerr'), j.message); refresh(j); toast('Note saved'); }).catch(function () {}); };
+    $$('[data-doc]').forEach(function (b) { b.onclick = function () { download(b, 'pt_doc', { fileId: id, docId: b.getAttribute('data-doc') }, b.getAttribute('data-name')); }; });
+    $$('input[type=file][data-need]').forEach(function (inp) { inp.onchange = function () { upload(inp); }; });
+  }
+  function copy(text) { try { navigator.clipboard.writeText(text); } catch (e) { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); } }
+
+  function sendDialog() {
+    var f = CUR;
+    var bg = document.createElement('div'); bg.className = 'dlg-bg';
+    bg.innerHTML = '<div class="dlg" role="dialog" aria-modal="true" aria-label="Email link to client"><div class="card-h"><h2>Email link to client</h2><button class="btn btn-t" id="dx" aria-label="Close">' + ic('x') + '</button></div><div class="card-b">' +
+      '<label class="f"><span>Add a line <span class="muted" style="font-weight:500">(optional)</span></span><textarea class="in" id="dm" maxlength="600" style="min-height:70px"></textarea></label><div id="dprev"><div class="loader" style="padding:20px 0"></div></div><p class="err" id="derr"></p>' +
+      '<div class="box-act"><button class="btn btn-o" id="dc">Cancel</button><button class="btn btn-p" id="ds" disabled>' + ic('mail') + '<span>Send</span></button></div></div></div>';
+    document.body.appendChild(bg);
+    var close = function () { bg.remove(); };
+    $('#dx', bg).onclick = close; $('#dc', bg).onclick = close; bg.onclick = function (e) { if (e.target === bg) close(); };
+    var t = null;
+    var prev = function () { api('pt_client_link', { fileId: f.id, message: $('#dm', bg).value }).then(function (j) { if (!j.ok) { $('#dprev', bg).innerHTML = ''; return errIn($('#derr', bg), j.message); } $('#dprev', bg).innerHTML = '<div class="mail"><div class="mh">To: ' + esc(j.preview.to) + '<br>Subject: ' + esc(j.preview.subject) + '</div>' + esc(j.preview.text) + '</div>'; $('#ds', bg).disabled = false; }).catch(function () {}); };
+    prev();
+    $('#dm', bg).oninput = function () { clearTimeout(t); t = setTimeout(prev, 400); };
+    $('#ds', bg).onclick = function () { var b = this; busy(b, true); api('pt_client_link', { fileId: f.id, message: $('#dm', bg).value, send: true }).then(function (j) { busy(b, false); if (!j.ok) return errIn($('#derr', bg), j.message); close(); toast('Sent to ' + f.client.email); }).catch(function () {}); };
+  }
+
+  // A document or upload, fetched in parts (the server answers 3 MB at a time) and opened.
+  function download(btn, action, body, name) {
+    busy(btn, true);
+    var all = [];
+    var get = function (part) {
+      return api(action, Object.assign({}, body, part ? { part: part } : {})).then(function (j) {
+        if (!j.ok) throw new Error(j.message || 'Couldn’t open that file.');
+        all.push(j.data);
+        if (j.parts && (j.part || 0) + 1 < j.parts) return get((j.part || 0) + 1);
+        return j;
+      });
+    };
+    get(0).then(function (j) {
+      var bin = atob(all.join('')), u8 = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([u8], { type: j.mime || 'application/pdf' }));
+      var a = document.createElement('a'); a.href = url; a.download = name || j.name || 'document.pdf'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    }).catch(function (e) { if (e.message !== 'session') alert(e.message); }).then(function () { busy(btn, false); });
+  }
+  function upload(inp) {
+    var files = Array.prototype.slice.call(inp.files || []), need = inp.getAttribute('data-need'), lab = inp.parentElement;
+    if (!files.length) return;
+    busy(lab, true);
+    var one = function (file) {
+      if (file.size > 25 * 1024 * 1024) return Promise.reject(new Error(file.name + ' is over 25 MB.'));
+      return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(',')[1] || ''); }; r.onerror = function () { rej(new Error('Couldn’t read ' + file.name)); }; r.readAsDataURL(file); }).then(function (b64) {
+        var ps = L.parts(b64), id = Math.random().toString(36).slice(2) + Date.now().toString(36) + 'pt', hash = [file.name, file.size, file.lastModified].join('|');
+        var send = function (i) {
+          var body = { fileId: CUR.id, need: need, name: file.name, data: ps[i], hash: hash };
+          if (ps.length > 1) body.part = { id: id.slice(0, 32).padEnd(16, 'x'), i: i, n: ps.length, size: L.size64(b64) };
+          return api('pt_upload', body).then(function (j) { if (!j.ok) throw new Error(j.message || 'That upload didn’t go through.'); return i + 1 < ps.length ? send(i + 1) : j; });
+        };
+        return send(0);
+      });
+    };
+    var chain = Promise.resolve(null);
+    files.forEach(function (file) { chain = chain.then(function () { return one(file); }); });
+    chain.then(function (j) { if (j && j.file) { CUR = j.file; drawVehicle(); } toast(files.length > 1 ? files.length + ' files uploaded' : 'Uploaded'); })
+      .catch(function (e) { busy(lab, false); if (e.message !== 'session') alert(e.message); });
+  }
+  function watchValue() {
+    clearTimeout(POLL);
+    var id = CUR.id;
+    POLL = setTimeout(function () {
+      if (!CUR || CUR.id !== id || location.hash !== '#/v/' + encodeURIComponent(id)) return;
+      api('pt_value', { fileId: id }).then(function (j) {
+        if (!CUR || CUR.id !== id) return;
+        if (j.ok && j.running) { var bar = $('.gauge .bar i'), p = $('#pct'); if (bar) bar.style.width = j.pct + '%'; if (p) p.textContent = j.pct + '%'; return watchValue(); }
+        if (j.ok && j.file) { CUR = j.file; drawVehicle(); }
+      }).catch(function () {});
+    }, 2500);
+  }
+
+  // ------------------------------------------------------------ the website's tools: check a value, and put them on your site
+  var LOADER_STATE = '';   // '', 'loading', 'ok', 'failed'
+  function loadWidgets(done) {
+    if (window.ECWidget || LOADER_STATE === 'ok') { LOADER_STATE = 'ok'; return done(true); }
+    var s = document.createElement('script'); s.src = L.LOADER; s.async = true;
+    s.onload = function () { LOADER_STATE = 'ok'; done(true); }; s.onerror = function () { LOADER_STATE = 'failed'; done(false); };
+    document.head.appendChild(s);
+  }
+  function mountWidgets() { loadWidgets(function (ok) { if (ok && window.ECWidget && window.ECWidget.scan) window.ECWidget.scan(); if (!ok) $$('[data-ec-tool]').forEach(function (d) { d.innerHTML = '<div class="prev-off">The tool couldn’t load just now. Reload the page to try again.</div>'; }); }); }
+  var VAL_TOOL = 'total-loss';
+  function valuesPage() {
+    var code = S.firm ? S.firm.code : '';
+    var tabs = L.TOOLS.map(function (t) { return '<button data-t="' + t.id + '" class="' + (VAL_TOOL === t.id ? 'on' : '') + '">' + esc(t.name) + '</button>'; }).join('');
+    var tool = L.TOOLS.filter(function (t) { return t.id === VAL_TOOL; })[0];
+    shell('#/values', '<div class="head"><div><h1>Check a value</h1><p>Our live tools, the same ones on estimateconsultants.com. Free values from current market data; reports ordered here are linked to your firm.</p></div></div>' +
+      '<div class="card"><div class="toolbar"><div class="seg">' + tabs + '</div></div><div class="card-b"><p class="small muted" style="margin-bottom:12px">' + esc(tool.text) + '</p><div data-ec-tool="' + esc(VAL_TOOL) + '"' + (code ? ' data-firm="' + esc(code) + '"' : '') + '><div class="loader"></div></div></div></div>');
+    $$('.seg button').forEach(function (b) { b.onclick = function () { VAL_TOOL = b.getAttribute('data-t'); valuesPage(); }; });
+    mountWidgets();
+  }
+  var THEME = '';
+  function toolsPage() {
+    if (!S.firm) { location.hash = '#/'; return; }
+    var code = S.firm.code;
+    var cards = L.TOOLS.map(function (t) {
+      var snippet = L.embedCode(t.id, code, THEME);
+      return '<section class="card tool"><div class="l"><h2>' + esc(t.name) + '</h2><p class="small muted" style="margin-top:6px">' + esc(t.text) + '</p><div class="code" id="c-' + t.id + '">' + esc(snippet) + '</div><button class="btn btn-o btn-s" data-copy="' + t.id + '">' + ic('copy') + '<span>Copy code</span></button></div>' +
+        '<div class="r"><p class="small muted" style="margin-bottom:8px;display:flex;gap:6px;align-items:center">' + ic('eye') + 'Live preview</p><div data-ec-tool="' + esc(t.id) + '" data-firm="' + esc(code) + '"' + (THEME ? ' data-theme="dark"' : '') + '><div class="loader"></div></div></div></section>';
+    }).join('');
+    shell('#/tools', '<div class="head"><div><h1>Website tools</h1><p>Put our value tools on your firm’s website. Paste the code where the tool should appear. Visitors who order are linked to your firm by your code, ' + esc(code) + '.</p></div>' +
+      '<div class="seg theme-sel"><button data-th="" class="' + (THEME ? '' : 'on') + '">Light</button><button data-th="dark" class="' + (THEME ? 'on' : '') + '">Dark</button></div></div>' +
+      '<div class="stack">' + cards + '</div>' +
+      '<section class="card" style="margin-top:16px"><div class="card-b"><h3>Your client link</h3><p class="small muted" style="margin:4px 0 10px">Send it to a client to start online with us. Their vehicle is added to your list.</p><div class="code" style="margin:0 0 10px">' + esc(L.clientStartLink(code)) + '</div><button class="btn btn-o btn-s" id="cpl">' + ic('copy') + '<span>Copy link</span></button></div></section>');
+    $$('[data-copy]').forEach(function (b) { b.onclick = function () { copy(L.embedCode(b.getAttribute('data-copy'), code, THEME)); toast('Code copied'); }; });
+    $$('[data-th]').forEach(function (b) { b.onclick = function () { THEME = b.getAttribute('data-th'); toolsPage(); }; });
+    $('#cpl').onclick = function () { copy(L.clientStartLink(code)); toast('Link copied'); };
+    mountWidgets();
+  }
+
+  // ------------------------------------------------------------ team and firm details
+  function teamPage() {
+    if (!S.firm) { location.hash = '#/'; return; }
+    loading('#/team');
+    api('pt_team').then(function (j) {
+      if (!j.ok) return shell('#/team', '<div class="card card-b err">' + esc(j.message) + '</div>');
+      var admin = S.me.role === 'admin';
+      var rows = j.members.map(function (m) {
+        return '<div class="item"><span class="ic">' + ic('team') + '</span><div class="x"><b>' + esc(m.name || m.email) + (m.email === S.me.email ? ' <span class="muted" style="font-weight:500">(you)</span>' : '') + '</b><span>' + esc(m.email) + ' · ' + (m.role === 'admin' ? 'Admin' : 'Staff') + (m.active ? '' : ' · Access off') + (m.last ? ' · Last signed in ' + esc(L.dateText(m.last)) : m.active ? ' · Not signed in yet' : '') + '</span></div>' +
+          (admin && m.active && m.email !== S.me.email ? '<button class="btn btn-t btn-s" data-off="' + esc(m.email) + '">Turn off</button>' : '') + '</div>';
+      }).join('');
+      var add = admin ? '<form id="mf" style="margin-top:18px;border-top:1px solid var(--line2);padding-top:16px"><h3 style="margin-bottom:10px">Add a person</h3><div class="f2"><label class="f"><span>Name</span><input class="in" name="name" maxlength="80"></label><label class="f"><span>Google account email</span><input class="in" name="email" type="email" required maxlength="120"></label></div>' +
+        '<label class="f"><span>Access</span><select class="in" name="role"><option value="staff">Staff: vehicles, orders, payments and documents</option><option value="admin">Admin: also adds and turns off people</option></select></label><p class="err" id="merr"></p><div class="row" style="justify-content:space-between"><span class="small muted">They sign in at partners.estimateconsultants.com with that Google account.</span><button class="btn btn-p" type="submit">Add person</button></div></form>' : '';
+      var firm = '<form id="ff"><label class="f"><span>Firm name</span><input class="in" name="firmName" value="' + esc(S.firm.name) + '"' + (admin ? '' : ' disabled') + ' maxlength="100"></label><label class="f"><span>Phone</span><input class="in" name="phone" type="tel" value="' + esc(S.firm.phone) + '"' + (admin ? '' : ' disabled') + ' maxlength="20"></label>' +
+        '<dl class="kv" style="margin-bottom:14px"><dt>Firm code</dt><dd>' + esc(S.firm.code) + '</dd></dl>' + (admin ? '<p class="err" id="fferr"></p><div class="row" style="justify-content:space-between"><span id="ffsaved"></span><button class="btn btn-o btn-s" type="submit">Save</button></div>' : '') + '</form>';
+      shell('#/team', '<div class="head"><div><h1>Team</h1><p>Everyone at ' + esc(S.firm.name) + ' who can sign in and see the firm’s vehicles.</p></div></div><div class="grid2"><div>' + card('People', rows + add) + '</div><div>' + card('Firm details', firm) + '</div></div>');
+      $$('[data-off]').forEach(function (b) { b.onclick = function () { if (!confirm('Turn off access for ' + b.getAttribute('data-off') + '?')) return; busy(b, true); api('pt_member_off', { email: b.getAttribute('data-off') }).then(function (x) { if (!x.ok) { busy(b, false); return alert(x.message); } teamPage(); toast('Access turned off'); }).catch(function () {}); }; });
+      var mf = $('#mf'); if (mf) mf.onsubmit = function (e) { e.preventDefault(); var b = $('button[type=submit]', mf); busy(b, true); api('pt_member_add', { name: mf.name.value, email: mf.email.value, role: mf.role.value }).then(function (x) { busy(b, false); if (!x.ok) return errIn($('#merr'), x.message); teamPage(); toast('Person added'); }).catch(function () {}); };
+      var ff = $('#ff'); if (admin) ff.onsubmit = function (e) { e.preventDefault(); var b = $('button[type=submit]', ff); busy(b, true); api('pt_firm_save', { firmName: ff.firmName.value, phone: ff.phone.value }).then(function (x) { busy(b, false); if (!x.ok) return errIn($('#fferr'), x.message); S.firm = x.firm; errIn($('#fferr')); $('#ffsaved').innerHTML = '<span class="ok-line">' + ic('check') + 'Saved</span>'; }).catch(function () {}); };
+    }).catch(function () {});
+  }
+
+  // ------------------------------------------------------------ the office: firms
+  function firmsPage() {
+    if (!S.admin) { location.hash = '#/'; return; }
+    loading('#/firms');
+    api('pt_firms').then(function (j) {
+      if (!j.ok) return shell('#/firms', '<div class="card card-b err">' + esc(j.message) + '</div>');
+      var rows = j.firms.map(function (f) { return '<tr data-c="' + esc(f.code) + '"><td class="c1"><b>' + esc(f.name) + '</b><span>' + esc(f.code) + '</span></td><td>' + esc(f.phone ? f.phone.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3') : '') + '</td><td>' + f.vehicles + '</td><td class="muted small">' + esc(L.dateText(f.created)) + '</td></tr>'; }).join('');
+      var cards = j.firms.map(function (f) { return '<a href="#/firm/' + encodeURIComponent(f.code) + '"><div class="t1"><b>' + esc(f.name) + '</b><span class="muted">' + f.vehicles + ' vehicles</span></div><div class="t2">' + esc(f.code) + '</div></a>'; }).join('');
+      shell('#/firms', '<div class="head"><div><h1>Firms</h1><p>Every firm account. Open one to see its vehicles.</p></div></div>' +
+        '<div class="card">' + (j.firms.length ? '<table class="lst"><thead><tr><th>Firm</th><th>Phone</th><th>Vehicles</th><th>Since</th></tr></thead><tbody>' + rows + '</tbody></table><div class="cards-m">' + cards + '</div>' : '<div class="empty"><h3>No firms yet</h3><p>Firms appear here when they set up an account.</p></div>') + '</div>' +
+        '<div class="grid2" style="margin-top:16px"><div>' + card('Add a firm', '<form id="af"><div class="f2"><label class="f"><span>Firm name</span><input class="in" name="firmName" maxlength="100"></label><label class="f"><span>Firm code <span class="muted" style="font-weight:500">(optional)</span></span><input class="in" name="code" maxlength="16" style="text-transform:uppercase"></label></div><div class="f2"><label class="f"><span>Admin’s name</span><input class="in" name="name" maxlength="80"></label><label class="f"><span>Admin’s Google email</span><input class="in" name="adminEmail" type="email" maxlength="120"></label></div><label class="f"><span>Phone</span><input class="in" name="phone" type="tel" maxlength="20"></label><p class="err" id="aferr"></p><div class="row" style="justify-content:flex-end"><button class="btn btn-p" type="submit">Add firm</button></div></form>') + '</div>' +
+        '<div>' + card('Put a file under a firm', '<form id="lf"><label class="f"><span>File number</span><input class="in" name="fileId" placeholder="EC-2026-5001" maxlength="40"></label><label class="f"><span>Firm</span><select class="in" name="firm">' + j.firms.map(function (f) { return '<option value="' + esc(f.code) + '">' + esc(f.name) + '</option>'; }).join('') + '</select></label><p class="err" id="lferr"></p><div class="row" style="justify-content:flex-end"><button class="btn btn-o" type="submit"' + (j.firms.length ? '' : ' disabled') + '>Link file</button></div></form>') + '</div></div>');
+      $$('tbody tr').forEach(function (tr) { tr.onclick = function () { location.hash = '#/firm/' + encodeURIComponent(tr.getAttribute('data-c')); }; });
+      $('#af').onsubmit = function (e) { e.preventDefault(); var f = e.target, b = $('button', f); busy(b, true); api('pt_firm_add', { firmName: f.firmName.value, code: f.code.value, name: f.name.value, adminEmail: f.adminEmail.value, phone: f.phone.value }).then(function (x) { busy(b, false); if (!x.ok) return errIn($('#aferr'), x.message); firmsPage(); toast('Firm added'); }).catch(function () {}); };
+      $('#lf').onsubmit = function (e) { e.preventDefault(); var f = e.target, b = $('button', f); busy(b, true); api('pt_link', { fileId: f.fileId.value.trim().toUpperCase(), firm: f.firm.value }).then(function (x) { busy(b, false); if (!x.ok) return errIn($('#lferr'), x.message); errIn($('#lferr')); toast('File linked'); }).catch(function () {}); };
+    }).catch(function () {});
+  }
+
+  // ------------------------------------------------------------ routes
+  function route() {
+    clearTimeout(POLL);
+    $$('.dlg-bg').forEach(function (d) { d.remove(); });
+    var h = location.hash || '#/';
+    if (/^#\/(c|o)\//.test(h)) {
+      app.innerHTML = '<div class="wrap" style="max-width:560px;padding-top:12vh"><div class="card card-b"><h2>This link is no longer active</h2><p class="muted" style="margin-top:8px">Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a> and we’ll send a new one.</p></div></div>';
+      return;
+    }
+    if (!S.token) return signinPage();
+    if (!S.me) {
+      app.innerHTML = '<div class="loader" style="padding-top:30vh"></div>';
+      return api('pt_me').then(function (j) { if (!j.ok) return signinPage(j.message); keep(j); route(); }).catch(function () {});
+    }
+    if (S.setup) return setupPage();
+    window.scrollTo(0, 0);
+    var m;
+    if ((m = /^#\/v\/(.+)$/.exec(h))) return vehiclePage(decodeURIComponent(m[1]));
+    if (h === '#/add') return addPage();
+    if (h === '#/values') return valuesPage();
+    if (h === '#/tools') return toolsPage();
+    if (h === '#/team') return teamPage();
+    if (h === '#/firms') return firmsPage();
+    if ((m = /^#\/firm\/(.+)$/.exec(h))) { S.firmView = decodeURIComponent(m[1]); S.files = null; return listPage(true); }
+    if (S.admin && S.firmView) { S.firmView = ''; S.files = null; }
+    return listPage();
+  }
+  window.addEventListener('hashchange', route);
   route();
 })();
