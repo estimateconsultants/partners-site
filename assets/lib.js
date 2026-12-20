@@ -1,0 +1,61 @@
+/* Small helpers the portal page uses, kept apart so they can be tested with node (tests/lib.test.js). */
+(function (root) {
+  'use strict';
+  var SITE = 'https://www.estimateconsultants.com';
+  var LOADER = SITE + '/embed/ec-widget.js';
+  // The website's tools a firm can put on its own site (the loader on the main site, embed/ec-widget.js):
+  // <div data-ec-tool="..." data-firm="CODE"></div> plus the script tag.
+  var TOOLS = [
+    { id: 'total-loss', name: 'Car value and total loss', text: 'A visitor enters the VIN and mileage and sees the MarketTrue Market Value, can compare it with the insurer’s offer, and can order the Valuation Report or a certified appraisal.' },
+    { id: 'dv', name: 'Diminished value', text: 'A visitor enters the repaired vehicle’s details and sees its appraised diminished value, then can order the Valuation Report or a certified appraisal.' },
+    { id: 'moto', name: 'Motorcycle value', text: 'The same for motorcycles: the market value from matching motorcycles, and the reports to order.' }
+  ];
+
+  function cleanCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24); }
+
+  /** The code a firm pastes on its site for one tool. theme: '' (light) or 'dark'. */
+  function embedCode(tool, code, theme) {
+    var t = TOOLS.some(function (x) { return x.id === tool; }) ? tool : 'total-loss';
+    var attrs = 'data-ec-tool="' + t + '" data-firm="' + cleanCode(code) + '"' + (theme === 'dark' ? ' data-theme="dark"' : '');
+    return '<div ' + attrs + '></div>\n<script src="' + LOADER + '" async></script>';
+  }
+
+  /** The client portal link that carries the firm's code (clients who start there are added to the firm's vehicles). */
+  function clientStartLink(code) { return 'https://appraisals.estimateconsultants.com/?code=' + encodeURIComponent(cleanCode(code)); }
+
+  /** $1,234 or $1,234.56 from cents. */
+  function money(cents) {
+    var n = Number(cents) / 100;
+    if (!isFinite(n)) return '';
+    return '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  }
+  /** $1,234 or $1,234.56 from dollars. */
+  function dollars(d) { return money(Math.round(Number(d) * 100)); }
+
+  /** Which list tab a vehicle belongs to, from its status tone. */
+  function group(tone) { return tone === 'due' || tone === 'wait' ? 'action' : tone === 'done' || tone === 'closed' ? 'done' : 'work'; }
+
+  /** A base64 string cut into the parts the server takes in one request (4 MB of base64 = 3 MB of file). */
+  var PART = 4194304;
+  function parts(b64) {
+    var out = [];
+    for (var i = 0; i < b64.length; i += PART) out.push(b64.slice(i, i + PART));
+    return out.length ? out : [''];
+  }
+  function size64(b64) { return Math.floor(b64.length * 3 / 4) - (/==$/.test(b64) ? 2 : /=$/.test(b64) ? 1 : 0); }
+
+  /** The VIN as typed, cleaned: capitals and digits, no I, O or Q. */
+  function cleanVin(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 17); }
+  function vinOk(v) { return /^[A-HJ-NPR-Z0-9]{17}$/.test(v); }
+
+  function dateText(iso) {
+    if (!iso) return '';
+    var d = new Date(/T/.test(iso) ? iso : iso + 'T12:00:00');
+    if (isNaN(d)) return '';
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  var api = { TOOLS: TOOLS, LOADER: LOADER, SITE: SITE, embedCode: embedCode, clientStartLink: clientStartLink, money: money, dollars: dollars, group: group, parts: parts, size64: size64, PART: PART, cleanVin: cleanVin, vinOk: vinOk, dateText: dateText, cleanCode: cleanCode };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.PL = api;
+})(this);
