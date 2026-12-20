@@ -269,3 +269,16 @@ table.lst{width:100%;border-collapse:collapse}
   .item>.btn,.item>label.btn,.item>.small,.item>.ok-line{margin-left:48px}
   .vh .st{margin-top:0!important}
 }
+
+.how h2{margin-bottom:10px}
+.how-steps{margin:0 0 12px;padding-left:22px;display:grid;gap:8px}
+.how-steps li{line-height:1.5}
+.how details{border-top:1px solid var(--line);padding:10px 0}
+.how details:last-of-type{border-bottom:1px solid var(--line);margin-bottom:4px}
+.how summary{cursor:pointer;font-weight:600;min-height:28px;display:flex;align-items:center}
+.how details p{margin:8px 0 6px;line-height:1.55}
+.how details .btn{margin-top:6px}
+.how summary{list-style:none;justify-content:space-between}
+.how summary::-webkit-details-marker{display:none}
+.how summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 6px 4px 12px;opacity:.6;transition:transform .15s}
+.how details[open] summary::after{transform:rotate(-135deg);margin-bottom:-4px}
