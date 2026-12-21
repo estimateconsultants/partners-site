@@ -103,13 +103,34 @@
       '<div id="gwrap" hidden><div class="or"><span>or sign in with Google</span></div><div class="gbtn" id="gbtn"></div></div>' +
       '<p class="err" id="serr">' + esc(msg || '') + '</p>' +
       '<p class="small muted" style="margin-top:22px">New firm? Sign in and set up your firm’s account in one step. Questions? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a>.</p>' +
-      '<div id="devbox"></div></div></section></div>';
+      '<div id="devbox"></div></div></section></div>' + demoSection();
     codeForm();
+    mountWidgets(); // the demo's live diminished value tool (no firm code)
+    $('#demo-go').onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); var e = $('#em'); if (e && !$('#ef').hidden) e.focus({ preventScroll: true }); };
     api('pt_signin').then(function (j) {
       S.google = j.google || ''; S.dev = !!j.dev;
       if (S.dev) devButtons();
       if (L.showGoogle(S.google)) googleButton();
     }).catch(function () {});
+  }
+
+  // The demo for firms that are not signed in (Kevin, Dec 21 2026: "They need to know they can see most actual appraised values
+  // online in minutes"): the live diminished value tool with no firm code, the one-page sample report (made-up example), and
+  // what a firm gets. The law firm emails link here.
+  function demoSection() {
+    return '<section class="demo" id="demo" aria-labelledby="demo-h"><div class="demo-in">' +
+      '<p class="eyebrow">For law firms</p><h2 id="demo-h">The actual appraised diminished value, online in minutes</h2>' +
+      '<p class="demo-sub">For most vehicles, before anyone pays. Measured from current market listings and real accident vehicles, not a formula.</p>' +
+      '<div class="demo-grid"><section class="card demo-tool"><div class="card-b"><h3>Try the diminished value tool</h3><div data-ec-tool="dv"><div class="loader"></div></div></div></section>' +
+      '<div class="demo-side"><section class="card demo-sample"><div class="card-b"><h3>Sample report</h3>' +
+      '<a class="demo-shot" href="/assets/sample-report.pdf?v=20261221b" target="_blank" rel="noopener"><img src="/assets/sample-report.webp?v=20261221b" alt="Sample report: the value chart, comparable vehicles, the partner portal and the tool on a firm\u2019s website (made-up example)" width="935" height="1113" loading="lazy" decoding="async"></a>' +
+      '<p class="small muted">Made-up example. <a href="/assets/sample-report.pdf?v=20261221b" target="_blank" rel="noopener">Open the PDF</a></p></div></section>' +
+      '<section class="card demo-get"><div class="card-b"><h3>What your firm gets</h3><ul>' +
+      '<li>' + ic('gauge') + '<span>Actual appraised values online, before any payment</span></li>' +
+      '<li>' + ic('file') + '<span>Certified appraisals, usually the same day</span></li>' +
+      '<li>' + ic('car') + '<span>The partner portal: every client\u2019s vehicle, value and document in one place</span></li>' +
+      '<li>' + ic('code') + '<span>The tools on your own website</span></li></ul>' +
+      '<button class="btn btn-p btn-w" type="button" id="demo-go">Sign in or set up your firm</button></div></section></div></div></div></section>';
   }
 
   function codeForm() {

@@ -347,3 +347,20 @@ table.lst{width:100%;border-collapse:collapse}
   .brand img{height:32px}.brand b{font-size:16px}
   .hd-r .btn span{display:none}.hd-r .btn{padding:0 10px}
 }
+
+/* the demo under the sign-in (signed-out visitors): the live diminished value tool, the sample report, what firms get */
+.demo{background:var(--bg);border-top:1px solid var(--line);padding:56px 20px 72px}
+.demo-in{max-width:1240px;margin:0 auto}
+.demo h2{font-size:clamp(26px,2.8vw,36px);letter-spacing:-.03em;max-width:760px}
+.demo-sub{color:var(--soft);margin-top:10px;max-width:640px;font-size:16.5px;line-height:1.55}
+.demo-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;margin-top:28px;align-items:start}
+.demo h3{font-size:17px;margin-bottom:12px}
+.demo-tool [data-ec-tool]{min-height:420px}
+.demo-side{display:grid;gap:20px}
+.demo-shot{display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;margin-bottom:10px}
+.demo-shot img{display:block;width:100%;height:auto}
+.demo-get ul{list-style:none;padding:0;margin:0 0 18px}
+.demo-get li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line2);color:var(--soft);font-size:14.5px;line-height:1.45}
+.demo-get li:first-child{border-top:0}
+.demo-get li svg{color:#1f7a4d;flex:none;margin-top:2px}
+@media (max-width:980px){.demo{padding:36px 16px 56px}.demo-grid{grid-template-columns:1fr}}
