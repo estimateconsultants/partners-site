@@ -1,8 +1,9 @@
 # Partner Portal — partners.estimateconsultants.com
 
 The portal for firms that work with Estimate Consultants (law offices that handle property damage themselves, injury
-firms, and any other partner). A firm signs in with Google, and each person at the firm signs in with their own Google
-account. In one place the firm sees every client vehicle it added or sent us:
+firms, and any other partner). Each person signs in with their own email: they type it, we email a 6-digit code (10 minutes,
+one use), and they enter it (paste works; phones offer the code from the email). "Sign in with Google" shows under the form as
+a second way in only once the office app has a Google client id set; without one, Google's script is never loaded. In one place the firm sees every client vehicle it added or sent us:
 
 - add a vehicle (service, VIN, mileage, ZIP; the insurer's value is optional) — it becomes a real file in our office app;
 - the MarketTrue Market Value from our tool, which starts by itself when the vehicle is added (a 0–100 gauge while it runs);
@@ -37,12 +38,16 @@ The firm code only links clients and files to the firm. There is no discount, re
 ## Run it locally
 
 From the office repo: `PARTNERS_DIR=/path/to/partners-site node dev/partner-dev.js`, then open http://127.0.0.1:8790/.
-The local server has a made-up firm and vehicles and test sign-in buttons (no Google). Add `DEV_PHOTOS=/folder` with
+The local server has a made-up firm and vehicles and test sign-in buttons (no Google). Sign-in codes are printed in its terminal
+and the newest code email is at http://127.0.0.1:8790/dev/mail. Start it with `PARTNER_GOOGLE_CLIENT_ID=<any id ending
+.apps.googleusercontent.com>` to see the page with the Google button under the form. Add `DEV_PHOTOS=/folder` with
 `own.jpg` and `listing.jpg` in it to see vehicle photos (without it the vehicles show the outline).
 
 Tests (the page's helpers): `node --test tests/*.test.js`. The server's tests are in the office repo (`tests/partner.test.js`).
 
-## Settings Kevin makes (once)
+## Settings Kevin makes (once, when adding Google as the second way in)
+
+Nothing is needed for the emailed code (it is sent from the office app's connected Google account, like the client portal's codes).
 
 1. Office app's Vercel project, Environment Variables: `PARTNER_GOOGLE_CLIENT_ID` = the OAuth client id to use for this
    site (the client portal's id works; without it, `PORTAL_GOOGLE_CLIENT_ID` is used).

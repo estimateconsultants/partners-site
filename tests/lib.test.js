@@ -49,3 +49,17 @@ test('the look: only the website’s own pictures from outside, and the page may
   assert.match(csp, /img-src 'self' data: blob: https:\/\/www\.estimateconsultants\.com;/);
   assert.match(read('assets/app.js'), /pt_photos/); assert.match(read('assets/app.js'), /Similar vehicle/);
 });
+
+test('sign-in helpers: the code from what was typed or pasted, a sendable email, Google only with a real client id', () => {
+  assert.equal(L.codeDigits('123 456'), '123456');
+  assert.equal(L.codeDigits('Code: 012345 '), '012345');
+  assert.equal(L.codeDigits('1234567'), '123456');
+  assert.equal(L.codeDigits(''), '');
+  assert.equal(L.emailOk(' riley.sample@example.com '), true);
+  assert.equal(L.emailOk('riley.sample@example'), false);
+  assert.equal(L.emailOk('no at sign'), false);
+  assert.equal(L.showGoogle(''), false, 'no key: the email code form only');
+  assert.equal(L.showGoogle(undefined), false);
+  assert.equal(L.showGoogle('not-a-client-id'), false);
+  assert.equal(L.showGoogle('1234567890-partnerclientidpartnerclient.apps.googleusercontent.com'), true);
+});

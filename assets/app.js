@@ -80,6 +80,9 @@
   function loading(active, head) { shell(active, '<div class="loader"></div>', head); }
 
   // ------------------------------------------------------------ sign-in and firm set-up
+  // An emailed code is the main way in; "Sign in with Google" shows below it only when the server has a Google client id
+  // (Google's script is loaded only then).
+  var RESEND_S = 30;
   function signinPage(msg) {
     app.innerHTML = '<div class="si"><section class="si-l">' + SIGNIN_IMG + '<a class="brand" href="#/"><img src="/assets/logo-sm.webp" alt="" width="48" height="38"><div class="bt"><b>Estimate Consultants</b><span>Partner Portal</span></div></a>' +
       '<p class="eyebrow">Partner Portal</p><h1>Your clients’ vehicles, appraisals and documents in one place.</h1>' +
@@ -90,22 +93,91 @@
       '<li>' + ic('car') + '<div><b>Every file, one list</b>Status, payments, documents and notes for each client’s vehicle.</div></li>' +
       '<li>' + ic('code') + '<div><b>Tools for your website</b>Our value tools on your own site, under your firm’s name.</div></li>' +
       '</ul><p class="fine">Estimate Consultants is an independent vehicle appraisal firm, not a law firm, and does not give legal advice.</p></section>' +
-      '<section class="si-r"><div class="si-card"><h2>Sign in</h2><p>Use your work Google account. Each person at your firm signs in with their own account.</p>' +
-      '<div class="gbtn" id="gbtn"><div class="loader" style="padding:6px 0"></div></div><p class="err" id="serr">' + esc(msg || '') + '</p>' +
+      '<section class="si-r"><div class="si-card"><h2>Sign in</h2><p id="sip">Enter your work email and we’ll send you a sign-in code.</p>' +
+      '<form id="ef" class="si-form" novalidate><label class="f"><span>Email</span><input class="in" id="em" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" required></label>' +
+      '<p class="err" id="eerr"></p><button class="btn btn-p btn-w" type="submit" id="esend">Send code</button></form>' +
+      '<form id="cf" class="si-form" novalidate hidden><p class="sent">Code sent to <b id="cto"></b> <button class="btn btn-t btn-s" type="button" id="chg">Change</button></p>' +
+      '<label class="f"><span>6-digit code</span><input class="in code-in" id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="7" required></label>' +
+      '<p class="err" id="cerr"></p><button class="btn btn-p btn-w" type="submit" id="cgo">Sign in</button>' +
+      '<button class="btn btn-t btn-w resend" type="button" id="again" disabled>Send a new code</button></form>' +
+      '<div id="gwrap" hidden><div class="or"><span>or sign in with Google</span></div><div class="gbtn" id="gbtn"></div></div>' +
+      '<p class="err" id="serr">' + esc(msg || '') + '</p>' +
       '<p class="small muted" style="margin-top:22px">New firm? Sign in and set up your firm’s account in one step. Questions? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a>.</p>' +
       '<div id="devbox"></div></div></section></div>';
+    codeForm();
     api('pt_signin').then(function (j) {
       S.google = j.google || ''; S.dev = !!j.dev;
       if (S.dev) devButtons();
-      if (!S.google) { $('#gbtn').innerHTML = '<p class="small muted">Google sign-in is not set up yet.</p>'; return; }
-      loadGoogle(function () {
-        try {
-          window.google.accounts.id.initialize({ client_id: S.google, callback: function (r) { googleDone(r.credential); }, ux_mode: 'popup', auto_select: false });
-          $('#gbtn').innerHTML = '';
-          window.google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular', width: 320 });
-        } catch (e) { $('#gbtn').innerHTML = '<p class="small muted">Google sign-in didn’t load. Reload the page to try again.</p>'; }
-      });
+      if (L.showGoogle(S.google)) googleButton();
     }).catch(function () {});
+  }
+
+  function codeForm() {
+    var ef = $('#ef'), cf = $('#cf'), em = $('#em'), code = $('#code'), again = $('#again');
+    var email = '', timer = null;
+    try { em.value = localStorage.getItem(KEY + '_email') || ''; } catch (e) {}
+    function wait() {
+      var left = RESEND_S;
+      clearInterval(timer);
+      again.disabled = true; again.textContent = 'Send a new code in ' + left + 's';
+      timer = setInterval(function () {
+        left -= 1;
+        if (!document.body.contains(again)) return clearInterval(timer);
+        if (left <= 0) { clearInterval(timer); again.disabled = false; again.textContent = 'Send a new code'; return; }
+        again.textContent = 'Send a new code in ' + left + 's';
+      }, 1000);
+    }
+    function send(btn, errEl) {
+      var typed = String(em.value || '').trim();
+      if (!L.emailOk(typed)) { errIn(errEl, 'Please check the email address.'); em.focus(); return; }
+      errIn($('#eerr'), ''); errIn($('#cerr'), ''); errIn($('#serr'), '');
+      busy(btn, true);
+      api('pt_code_send', { email: typed }).then(function (j) {
+        busy(btn, false);
+        if (!j.ok) { errIn(errEl, j.message || 'We couldn’t send the code. Please try again in a few minutes.'); return; }
+        email = j.email || typed.toLowerCase();
+        try { localStorage.setItem(KEY + '_email', email); } catch (e) {}
+        $('#cto').textContent = email;
+        ef.hidden = true; cf.hidden = false; $('#sip').textContent = 'Check your email for the code. It expires in 10 minutes.';
+        code.value = ''; code.focus();
+        if (btn === again) toast('New code sent');
+        wait();
+      }).catch(function () { busy(btn, false); });
+    }
+    function check() {
+      var digits = L.codeDigits(code.value);
+      if (digits.length !== 6) { errIn($('#cerr'), 'Please enter the 6-digit code.'); code.focus(); return; }
+      var btn = $('#cgo');
+      errIn($('#cerr'), ''); busy(btn, true);
+      api('pt_code_verify', { email: email, code: digits }).then(function (j) {
+        if (!j.ok) { busy(btn, false); errIn($('#cerr'), j.message || 'That code isn’t right.'); code.select(); if (j.reason === 'code_old') { again.disabled = false; again.textContent = 'Send a new code'; clearInterval(timer); } return; }
+        clearInterval(timer); keep(j); route();
+      }).catch(function () { busy(btn, false); });
+    }
+    ef.onsubmit = function (e) { e.preventDefault(); send($('#esend'), $('#eerr')); };
+    cf.onsubmit = function (e) { e.preventDefault(); check(); };
+    again.onclick = function () { send(again, $('#cerr')); };
+    $('#chg').onclick = function () { clearInterval(timer); cf.hidden = true; ef.hidden = false; $('#sip').textContent = 'Enter your work email and we’ll send you a sign-in code.'; errIn($('#cerr'), ''); em.focus(); em.select(); };
+    // Typed or pasted: digits only; six of them sign in at once.
+    code.oninput = function () {
+      var d = L.codeDigits(code.value);
+      if (code.value !== d) code.value = d;
+      errIn($('#cerr'), '');
+      if (d.length === 6 && !$('#cgo').disabled) check();
+    };
+  }
+
+  function googleButton() {
+    $('#gwrap').hidden = false;
+    $('#gbtn').innerHTML = '<div class="loader" style="padding:6px 0"></div>';
+    loadGoogle(function () {
+      try {
+        window.google.accounts.id.initialize({ client_id: S.google, callback: function (r) { googleDone(r.credential); }, ux_mode: 'popup', auto_select: false });
+        $('#gbtn').innerHTML = '';
+        var w = Math.min(320, Math.max(200, Math.floor($('#gbtn').getBoundingClientRect().width) || 320));
+        window.google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular', width: w });
+      } catch (e) { $('#gbtn').innerHTML = '<p class="small muted">Google sign-in didn’t load. Reload the page to try again.</p>'; }
+    });
   }
   function loadGoogle(done) {
     if (window.google && window.google.accounts) return done();
@@ -666,8 +738,8 @@
         return '<div class="item"><span class="ic">' + ic('team') + '</span><div class="x"><b>' + esc(m.name || m.email) + (m.email === S.me.email ? ' <span class="muted" style="font-weight:500">(you)</span>' : '') + '</b><span>' + esc(m.email) + ' · ' + (m.role === 'admin' ? 'Admin' : 'Staff') + (m.active ? '' : ' · Access off') + (m.last ? ' · Last signed in ' + esc(L.dateText(m.last)) : m.active ? ' · Not signed in yet' : '') + '</span></div>' +
           (admin && m.active && m.email !== S.me.email ? '<button class="btn btn-t btn-s" data-off="' + esc(m.email) + '">Turn off</button>' : '') + '</div>';
       }).join('');
-      var add = admin ? '<form id="mf" style="margin-top:18px;border-top:1px solid var(--line2);padding-top:16px"><h3 style="margin-bottom:10px">Add a person</h3><div class="f2"><label class="f"><span>Name</span><input class="in" name="name" maxlength="80"></label><label class="f"><span>Google account email</span><input class="in" name="email" type="email" required maxlength="120"></label></div>' +
-        '<label class="f"><span>Access</span><select class="in" name="role"><option value="staff">Staff: vehicles, orders, payments and documents</option><option value="admin">Admin: also adds and turns off people</option></select></label><p class="err" id="merr"></p><div class="row" style="justify-content:space-between"><span class="small muted">They sign in at partners.estimateconsultants.com with that Google account.</span><button class="btn btn-p" type="submit">Add person</button></div></form>' : '';
+      var add = admin ? '<form id="mf" style="margin-top:18px;border-top:1px solid var(--line2);padding-top:16px"><h3 style="margin-bottom:10px">Add a person</h3><div class="f2"><label class="f"><span>Name</span><input class="in" name="name" maxlength="80"></label><label class="f"><span>Email</span><input class="in" name="email" type="email" required maxlength="120"></label></div>' +
+        '<label class="f"><span>Access</span><select class="in" name="role"><option value="staff">Staff: vehicles, orders, payments and documents</option><option value="admin">Admin: also adds and turns off people</option></select></label><p class="err" id="merr"></p><div class="row" style="justify-content:space-between"><span class="small muted">They sign in at partners.estimateconsultants.com with that email.</span><button class="btn btn-p" type="submit">Add person</button></div></form>' : '';
       var firm = '<form id="ff"><label class="f"><span>Firm name</span><input class="in" name="firmName" value="' + esc(S.firm.name) + '"' + (admin ? '' : ' disabled') + ' maxlength="100"></label><label class="f"><span>Phone</span><input class="in" name="phone" type="tel" value="' + esc(S.firm.phone) + '"' + (admin ? '' : ' disabled') + ' maxlength="20"></label>' +
         '<dl class="kv" style="margin-bottom:14px"><dt>Firm code</dt><dd>' + esc(S.firm.code) + '</dd></dl>' + (admin ? '<p class="err" id="fferr"></p><div class="row" style="justify-content:space-between"><span id="ffsaved"></span><button class="btn btn-o btn-s" type="submit">Save</button></div>' : '') + '</form>';
       shell('#/team', '<div class="grid2"><div>' + card('People', rows + add) + '</div><div>' + card('Firm details', firm) + '</div></div>', teamHead);
@@ -687,7 +759,7 @@
       var rows = j.firms.map(function (f) { return '<tr data-c="' + esc(f.code) + '"><td class="c1"><b>' + esc(f.name) + '</b><span>' + esc(f.code) + '</span></td><td>' + esc(f.phone ? f.phone.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3') : '') + '</td><td>' + f.vehicles + '</td><td class="muted small">' + esc(L.dateText(f.created)) + '</td></tr>'; }).join('');
       var cards = j.firms.map(function (f) { return '<a href="#/firm/' + encodeURIComponent(f.code) + '"><div class="t1"><b>' + esc(f.name) + '</b><span class="muted">' + f.vehicles + ' vehicles</span></div><div class="t2">' + esc(f.code) + '</div></a>'; }).join('');
       shell('#/firms', '<div class="card">' + (j.firms.length ? '<table class="lst"><thead><tr><th>Firm</th><th>Phone</th><th>Vehicles</th><th>Since</th></tr></thead><tbody>' + rows + '</tbody></table><div class="cards-m">' + cards + '</div>' : '<div class="empty"><h3>No firms yet</h3><p>Firms appear here when they set up an account.</p></div>') + '</div>' +
-        '<div class="grid2" style="margin-top:16px"><div>' + card('Add a firm', '<form id="af"><div class="f2"><label class="f"><span>Firm name</span><input class="in" name="firmName" maxlength="100"></label><label class="f"><span>Firm code <span class="muted" style="font-weight:500">(optional)</span></span><input class="in" name="code" maxlength="16" style="text-transform:uppercase"></label></div><div class="f2"><label class="f"><span>Admin’s name</span><input class="in" name="name" maxlength="80"></label><label class="f"><span>Admin’s Google email</span><input class="in" name="adminEmail" type="email" maxlength="120"></label></div><label class="f"><span>Phone</span><input class="in" name="phone" type="tel" maxlength="20"></label><p class="err" id="aferr"></p><div class="row" style="justify-content:flex-end"><button class="btn btn-p" type="submit">Add firm</button></div></form>') + '</div>' +
+        '<div class="grid2" style="margin-top:16px"><div>' + card('Add a firm', '<form id="af"><div class="f2"><label class="f"><span>Firm name</span><input class="in" name="firmName" maxlength="100"></label><label class="f"><span>Firm code <span class="muted" style="font-weight:500">(optional)</span></span><input class="in" name="code" maxlength="16" style="text-transform:uppercase"></label></div><div class="f2"><label class="f"><span>Admin’s name</span><input class="in" name="name" maxlength="80"></label><label class="f"><span>Admin’s email</span><input class="in" name="adminEmail" type="email" maxlength="120"></label></div><label class="f"><span>Phone</span><input class="in" name="phone" type="tel" maxlength="20"></label><p class="err" id="aferr"></p><div class="row" style="justify-content:flex-end"><button class="btn btn-p" type="submit">Add firm</button></div></form>') + '</div>' +
         '<div>' + card('Put a file under a firm', '<form id="lf"><label class="f"><span>File number</span><input class="in" name="fileId" placeholder="EC-2026-5001" maxlength="40"></label><label class="f"><span>Firm</span><select class="in" name="firm">' + j.firms.map(function (f) { return '<option value="' + esc(f.code) + '">' + esc(f.name) + '</option>'; }).join('') + '</select></label><p class="err" id="lferr"></p><div class="row" style="justify-content:flex-end"><button class="btn btn-o" type="submit"' + (j.firms.length ? '' : ' disabled') + '>Link file</button></div></form>') + '</div></div>', firmsHead);
       $$('tbody tr').forEach(function (tr) { tr.onclick = function () { location.hash = '#/firm/' + encodeURIComponent(tr.getAttribute('data-c')); }; });
       $('#af').onsubmit = function (e) { e.preventDefault(); var f = e.target, b = $('button', f); busy(b, true); api('pt_firm_add', { firmName: f.firmName.value, code: f.code.value, name: f.name.value, adminEmail: f.adminEmail.value, phone: f.phone.value }).then(function (x) { busy(b, false); if (!x.ok) return errIn($('#aferr'), x.message); firmsPage(); toast('Firm added'); }).catch(function () {}); };
