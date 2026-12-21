@@ -33,3 +33,19 @@ test('no discount, payout or donation wording on the portal pages', () => {
   assert.doesNotMatch(text, /15%|discount|payout|\$50|referral bonus|charity|donate to|promo/i);
   assert.doesNotMatch(text, /license (number|#)|324 Allingham/i);
 });
+
+test('the look: only the website’s own pictures from outside, and the page may show the vehicle photos it draws', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const page = read('assets/app.js') + read('assets/style.css') + read('index.html');
+  const outside = [...page.matchAll(/https:\/\/[a-z0-9.-]+/gi)].map((m) => m[0].toLowerCase());
+  for (const u of outside) assert.ok(['https://www.estimateconsultants.com', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://accounts.google.com', 'https://vpic.nhtsa.dot.gov', 'https://appraisals.estimateconsultants.com'].includes(u), u);
+  assert.match(read('assets/style.css'), /www\.estimateconsultants\.com\/images\/bg-light\.webp/, 'the site’s faded car photo behind every page');
+  assert.match(read('assets/app.js'), /\/images\/px\//);
+  assert.match(read('assets/app.js'), /[0-9]+-1600\.webp/);
+  assert.doesNotMatch(read('assets/app.js'), /-1800\.webp/, 'the site’s photos at 1600 or smaller');
+  const csp = JSON.parse(read('vercel.json')).headers[0].headers.find((h) => h.key === 'Content-Security-Policy').value;
+  assert.match(csp, /img-src 'self' data: blob: https:\/\/www\.estimateconsultants\.com;/);
+  assert.match(read('assets/app.js'), /pt_photos/); assert.match(read('assets/app.js'), /Similar vehicle/);
+});

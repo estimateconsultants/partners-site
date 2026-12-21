@@ -11,6 +11,10 @@ account. In one place the firm sees every client vehicle it added or sent us:
 - order the Valuation Report or the certified appraisal (the same options the client's claim page offers), and pay by card;
 - where each file stands (the office app's real steps), documents still needed with uploads, finished documents to download;
 - notes between the firm and our office (never shown to the client);
+- a small photo of each vehicle in the list and on its page: the vehicle's own photo if the client or firm sent one, else a
+  matching listing's photo from the MarketTrue run (same year, make, model and trim; marked "Similar vehicle"), else a plain
+  outline. Photos come through the office app with the same access checks; the page draws the small picture once and the
+  office keeps it;
 - the client's own link to the vehicle's claim page, copied or emailed (the email is shown before it is sent);
 - Check a value: the website's three tools (car value and total loss, diminished value, motorcycle), with the firm's code;
 - Website tools: each tool's copy-and-paste code with the firm's code, and a live preview;
@@ -22,7 +26,8 @@ The firm code only links clients and files to the firm. There is no discount, re
 ## How it is built
 
 - This repository is the page only: `index.html`, `assets/app.js`, `assets/lib.js`, `assets/style.css` (the website's
-  current light look). No build step.
+  current light look: the faded car photo behind every page and the photo band on top, both the website's own files loaded
+  from www.estimateconsultants.com/images). No build step.
 - The server is the office app (`office` repo): `lib/partner.js` (the rules), `lib/db-firms.js` (firms, people, sessions,
   which files are a firm's, notes), `lib/routes-partner.js` (`/api/partner`). `vercel.json` here rewrites `/api/partner` to
   `https://office.estimateconsultants.com/api/partner`, so the page never calls another site. A firm's vehicles are
@@ -32,7 +37,8 @@ The firm code only links clients and files to the firm. There is no discount, re
 ## Run it locally
 
 From the office repo: `PARTNERS_DIR=/path/to/partners-site node dev/partner-dev.js`, then open http://127.0.0.1:8790/.
-The local server has a made-up firm and vehicles and test sign-in buttons (no Google).
+The local server has a made-up firm and vehicles and test sign-in buttons (no Google). Add `DEV_PHOTOS=/folder` with
+`own.jpg` and `listing.jpg` in it to see vehicle photos (without it the vehicles show the outline).
 
 Tests (the page's helpers): `node --test tests/*.test.js`. The server's tests are in the office repo (`tests/partner.test.js`).
 

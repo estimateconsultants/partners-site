@@ -56,22 +56,33 @@
   // ------------------------------------------------------------ shell
   var NAV = [['#/', 'Vehicles', 'car'], ['#/add', 'Add vehicle', 'plus'], ['#/values', 'Check a value', 'gauge'], ['#/tools', 'Website tools', 'code'], ['#/team', 'Team', 'team']];
   var NAV_OFFICE = [['#/', 'All vehicles', 'car'], ['#/firms', 'Firms', 'firm'], ['#/values', 'Check a value', 'gauge']];
-  function shell(active, body) {
+  // The website's own photos (www.estimateconsultants.com/images/px), loaded at a sensible size.
+  var PX = L.SITE + '/images/px/';
+  var BAND_IMG = '<img class="bg" src="' + PX + '38574169-900.webp" srcset="' + PX + '38574169-700.webp 700w, ' + PX + '38574169-1600.webp 1600w" sizes="100vw" alt="" decoding="async" fetchpriority="low">';
+  var SIGNIN_IMG = '<img class="bg" src="' + PX + '9661492-700.webp" srcset="' + PX + '9661492-700.webp 700w, ' + PX + '9661492-1600.webp 1600w" sizes="(max-width:980px) 100vw, 55vw" alt="" decoding="async">';
+  /** The page-top band: {eyebrow, title, sub (html), acts (html)} or {html}. */
+  function top(h) {
+    if (!h) return '<section class="band">' + BAND_IMG + '<div class="band-in"></div></section>';
+    var inner = h.html || ('<div>' + (h.eyebrow ? '<p class="eyebrow">' + esc(h.eyebrow) + '</p>' : '') + '<h1>' + esc(h.title) + '</h1>' + (h.sub ? '<p class="sub">' + h.sub + '</p>' : '') + '</div>' + (h.acts ? '<div class="acts">' + h.acts + '</div>' : ''));
+    return '<section class="band">' + BAND_IMG + '<div class="band-in">' + inner + '</div></section>';
+  }
+  function firmEyebrow() { return S.admin ? 'Office view' : (S.firm ? S.firm.name : ''); }
+  function shell(active, body, head) {
     var nav = S.admin ? NAV_OFFICE : NAV;
     var links = nav.map(function (n) { return '<a href="' + n[0] + '"' + (n[0] === active ? ' class="on"' : '') + '>' + ic(n[2]) + esc(n[1]) + '</a>'; }).join('');
     var sub = S.admin ? 'Office view' : (S.firm ? S.firm.name : '');
-    app.innerHTML = '<header class="hd"><div class="hd-in"><a class="brand" href="#/"><span class="lg"><img src="/assets/logo-sm.webp" alt="" width="34" height="27"></span><div><b>Partner Portal</b><span>' + esc(sub) + '</span></div></a>' +
+    app.innerHTML = '<header class="hd"><div class="hd-in"><a class="brand" href="#/"><img src="/assets/logo-sm.webp" alt="Estimate Consultants" width="48" height="38"><div class="bt"><b>Partner Portal</b><span>' + esc(sub) + '</span></div></a>' +
       '<nav class="nav" aria-label="Portal">' + links + '</nav><div class="hd-r"><div class="who"><b>' + esc(S.me.name || S.me.email) + '</b>' + esc(S.me.email) + '</div>' +
       '<button class="btn btn-o btn-s" id="so" title="Sign out">' + ic('out') + '<span>Sign out</span></button></div></div>' +
-      '<nav class="tabs-m" aria-label="Portal">' + links + '</nav></header><main class="wrap" id="main">' + body + '</main>';
+      '<nav class="tabs-m" aria-label="Portal">' + links + '</nav></header>' + top(head) + '<main class="wrap" id="main">' + body + '</main>';
     $('#so').onclick = function () { var b = this; busy(b, true); api('pt_signout').catch(function () {}).then(function () { signedOut(); }); };
   }
-  function loading(active) { shell(active, '<div class="loader"></div>'); }
+  function loading(active, head) { shell(active, '<div class="loader"></div>', head); }
 
   // ------------------------------------------------------------ sign-in and firm set-up
   function signinPage(msg) {
-    app.innerHTML = '<div class="si"><section class="si-l"><a class="brand" href="#/"><span class="lg"><img src="/assets/logo-sm.webp" alt="" width="34" height="27"></span><div><b>Estimate Consultants</b><span>Partner Portal</span></div></a>' +
-      '<h1>Your clients’ vehicles, appraisals and documents in one place.</h1>' +
+    app.innerHTML = '<div class="si"><section class="si-l">' + SIGNIN_IMG + '<a class="brand" href="#/"><img src="/assets/logo-sm.webp" alt="" width="48" height="38"><div class="bt"><b>Estimate Consultants</b><span>Partner Portal</span></div></a>' +
+      '<p class="eyebrow">Partner Portal</p><h1>Your clients’ vehicles, appraisals and documents in one place.</h1>' +
       '<p class="lede">For firms that work with Estimate Consultants. Add a client’s vehicle and see its value from current market data, order the Valuation Report or a certified appraisal, and follow every file to the finished documents.</p>' +
       '<ul>' +
       '<li>' + ic('gauge') + '<div><b>Instant values</b>MarketTrue Market Value from matching vehicles for sale and sold near the client, not a formula.</div></li>' +
@@ -116,7 +127,7 @@
   }
 
   function setupPage() {
-    app.innerHTML = '<div class="wrap" style="max-width:680px;padding-top:48px"><a class="brand" href="#/" style="margin-bottom:28px"><span class="lg"><img src="/assets/logo-sm.webp" alt="" width="34" height="27"></span><div><b>Partner Portal</b><span>' + esc(S.me.email) + '</span></div></a>' +
+    app.innerHTML = '<div class="wrap" style="max-width:680px;padding-top:48px"><a class="brand" href="#/" style="margin-bottom:28px"><img src="/assets/logo-sm.webp" alt="" width="48" height="38"><div class="bt"><b>Partner Portal</b><span>' + esc(S.me.email) + '</span></div></a>' +
       '<div class="card"><div class="card-h"><div><h2>Set up your firm</h2><p class="small muted" style="margin-top:4px">You’ll be your firm’s admin and can add your team next.</p></div></div><form class="card-b" id="sf">' +
       '<label class="f"><span>Firm name</span><input class="in" name="firmName" autocomplete="organization" required maxlength="100"></label>' +
       '<div class="f2"><label class="f"><span>Your name</span><input class="in" name="name" autocomplete="name" required maxlength="80" value="' + esc(S.me.name) + '"></label>' +
@@ -135,14 +146,18 @@
   // ------------------------------------------------------------ vehicles list
   function listPage(force) {
     var title = S.admin ? (S.firmView ? 'Firm vehicles' : 'All firm vehicles') : 'Vehicles';
-    if (!S.files || force) loading('#/');
+    if (!S.files || force) loading('#/', listHead(title));
     var body = { };
     if (S.admin && S.firmView) body.firm = S.firmView;
     api('pt_files', body).then(function (j) {
-      if (!j.ok) return shell('#/', '<div class="card card-b err">' + esc(j.message) + '</div>');
+      if (!j.ok) return shell('#/', '<div class="card card-b err">' + esc(j.message) + '</div>', listHead(title));
       S.files = j.files; drawList(title);
     }).catch(function () {});
     if (S.files && !force) drawList(title);
+  }
+  function listHead(title) {
+    return { eyebrow: firmEyebrow(), title: title, sub: S.admin && S.firmView ? '<a href="#/firms">All firms</a> · ' + esc(S.firmView) : (S.admin ? 'Every vehicle firms have added or sent.' : 'Every client vehicle your firm has added or sent.'),
+      acts: S.admin ? '' : '<a class="btn btn-p" href="#/add">' + ic('plus') + 'Add vehicle</a>' };
   }
   function drawList(title) {
     var files = S.files || [];
@@ -156,22 +171,125 @@
     });
     var tabs = [['all', 'All'], ['action', 'Needs action'], ['work', 'In progress'], ['done', 'Done']].map(function (t) { return '<button data-f="' + t[0] + '" class="' + (S.filter === t[0] ? 'on' : '') + '">' + t[1] + '<span>' + counts[t[0]] + '</span></button>'; }).join('');
     var rows = shown.map(function (f) {
-      return '<tr data-id="' + esc(f.id) + '"><td class="c1"><b>' + esc(f.client || 'Client') + '</b><span>' + esc(f.id) + (S.admin ? ' · ' + esc(f.firm || '') : '') + '</span></td><td class="c1"><b>' + esc(f.vehicle) + '</b><span>' + esc(f.service) + '</span></td>' +
+      return '<tr data-id="' + esc(f.id) + '"><td class="cv">' + thumb(f.id, f.kind) + '<div class="c1"><b>' + esc(f.vehicle) + '</b><span>' + esc(f.service) + '</span></div></td><td class="c1"><b>' + esc(f.client || 'Client') + '</b><span>' + esc(f.id) + (S.admin ? ' · ' + esc(f.firm || '') : '') + '</span></td>' +
         '<td><span class="st ' + esc(f.status.tone) + '">' + esc(f.status.label) + '</span></td><td>' + (f.due ? '<b class="amt">' + L.money(f.due) + '</b>' : '<span class="muted">—</span>') + '</td><td class="muted small">' + esc(L.dateText(f.added)) + '</td></tr>';
     }).join('');
     var cards = shown.map(function (f) {
-      return '<a href="#/v/' + encodeURIComponent(f.id) + '"><div class="t1"><b>' + esc(f.client || 'Client') + '</b><span class="st ' + esc(f.status.tone) + '">' + esc(f.status.label) + '</span></div><div class="t2">' + esc(f.vehicle) + '</div><div class="t3"><span class="muted">' + esc(f.service) + (S.admin ? ' · ' + esc(f.firm || '') : '') + '</span>' + (f.due ? '<b class="amt">' + L.money(f.due) + '</b>' : '') + '</div></a>';
+      return '<a href="#/v/' + encodeURIComponent(f.id) + '" class="cm">' + thumb(f.id, f.kind) + '<div><div class="t1"><b>' + esc(f.client || 'Client') + '</b>' + (f.due ? '<b class="amt">' + L.money(f.due) + '</b>' : '') + '</div><div class="t2">' + esc(f.vehicle) + '</div><div class="t2 small">' + esc(f.service) + (S.admin ? ' · ' + esc(f.firm || '') : '') + '</div><div class="t3"><span class="st ' + esc(f.status.tone) + '">' + esc(f.status.label) + '</span></div></div></a>';
     }).join('');
     var empty = !files.length
       ? '<div class="empty"><h3>No vehicles yet</h3><p>Add a client’s vehicle to see its value and order an appraisal. Clients who start with your firm’s link are added here too.</p>' + (S.admin ? '' : '<a class="btn btn-p" href="#/add">' + ic('plus') + 'Add vehicle</a>') + '</div>'
       : '<div class="empty"><p>No vehicles match.</p></div>';
-    shell('#/', '<div class="head"><div><h1>' + esc(title) + '</h1>' + (S.admin && S.firmView ? '<p><a href="#/firms">All firms</a> · ' + esc(S.firmView) + '</p>' : '<p>' + (S.admin ? 'Every vehicle firms have added or sent.' : 'Every client vehicle your firm has added or sent.') + '</p>') + '</div>' +
-      (S.admin ? '' : '<a class="btn btn-p" href="#/add">' + ic('plus') + 'Add vehicle</a>') + '</div>' +
-      '<div class="card"><div class="toolbar"><div class="seg" role="tablist">' + tabs + '</div><div class="search">' + ic('search') + '<input class="in" id="q" placeholder="Search client, vehicle or VIN" value="' + esc(S.q) + '" aria-label="Search"></div></div>' +
-      (shown.length ? '<table class="lst"><thead><tr><th>Client</th><th>Vehicle</th><th>Status</th><th>Due</th><th>Added</th></tr></thead><tbody>' + rows + '</tbody></table><div class="cards-m">' + cards + '</div>' : empty) + '</div>');
+    shell('#/', '<div class="card"><div class="toolbar"><div class="seg" role="tablist">' + tabs + '</div><div class="search">' + ic('search') + '<input class="in" id="q" placeholder="Search client, vehicle or VIN" value="' + esc(S.q) + '" aria-label="Search"></div></div>' +
+      (shown.length ? '<table class="lst"><thead><tr><th>Vehicle</th><th>Client</th><th>Status</th><th>Due</th><th>Added</th></tr></thead><tbody>' + rows + '</tbody></table><div class="cards-m">' + cards + '</div>' : empty) + '</div>', listHead(title));
+    loadPhotos(shown.map(function (f) { return f.id; }));
     $$('.seg button').forEach(function (b) { b.onclick = function () { S.filter = b.getAttribute('data-f'); drawList(title); }; });
     $$('tbody tr').forEach(function (tr) { tr.onclick = function () { location.hash = '#/v/' + encodeURIComponent(tr.getAttribute('data-id')); }; });
     var qi = $('#q'); qi.oninput = function () { S.q = qi.value; var pos = qi.selectionStart; drawList(title); var n = $('#q'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} };
+  }
+
+
+  // ------------------------------------------------------------ vehicle photos (the server picks: the vehicle's own photo,
+  // a matching listing's photo, or none). Drawn small here once and sent back to be kept; a plain outline otherwise.
+  var SIL = {
+    car: '<svg viewBox="0 0 120 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M108 44a3 3 0 0 0 3-3v-5c0-3-2-5.5-5-6l-9-2-10-9a8 8 0 0 0-5.5-2.5H50a9 9 0 0 0-6.5 2.8L35 27l-15 2.5C14 30.5 10 33.5 10 38v3a3 3 0 0 0 1.5 3"/><path d="M11.5 44H19M37 44h48M103 44h5"/><path d="M46 27l5-5.8a4 4 0 0 1 3-1.4H64V27zM68 19.8h10.2a4 4 0 0 1 2.8 1.2l5.8 6H68z" stroke-width="1.8"/><circle cx="28" cy="44" r="8"/><circle cx="94" cy="44" r="8"/><circle cx="28" cy="44" r="2.4"/><circle cx="94" cy="44" r="2.4"/></svg>',
+    bike: '<svg viewBox="0 0 120 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="44" r="11"/><circle cx="94" cy="44" r="11"/><circle cx="26" cy="44" r="2.4"/><circle cx="94" cy="44" r="2.4"/><path d="M26 44l15-13h10M51 31l9 13h14l8-13"/><path d="M48 29c3-6 13-7 19-2l-3 4H50z"/><path d="M67 26.5h13c2.4 0 2.4 3.5 0 3.5H69"/><path d="M94 44L83 21M83 21l-6-1.5M83 21h6"/><path d="M56 35h11v6H56z" stroke-width="1.8"/></svg>'
+  };
+  var PH = {};   // fileId -> {st: 'loading' | 'img' | 'none', url, src, kind}
+  function thumb(id, kind, big) {
+    var p = PH[id] || {}, k = SIL[p.kind] ? p.kind : SIL[kind] ? kind : 'car';
+    var shown = p.st === 'img';
+    var tip = shown && p.src === 'listing' ? ' title="Photo of a similar vehicle"' : '';
+    return '<span class="vth' + (big ? ' lg' : '') + (shown || p.st === 'none' ? '' : ' wait') + '" data-ph="' + esc(id) + '"' + tip + '>' + (shown ? '<img class="on" src="' + p.url + '" alt="">' : SIL[k]) +
+      (big ? '<span class="src' + (shown && p.src === 'listing' ? ' on' : '') + '">Similar vehicle</span>' : '') + '</span>';
+  }
+  function paint(id) {
+    var p = PH[id] || {};
+    $$('[data-ph]').forEach(function (el) {
+      if (el.getAttribute('data-ph') !== id) return;
+      if (p.st === 'img') {
+        el.classList.remove('wait');
+        var img = new Image(); img.alt = ''; img.onload = function () { $$('svg', el).forEach(function (x) { x.remove(); }); img.classList.add('on'); }; img.src = p.url;
+        el.insertBefore(img, el.firstChild);
+        if (p.src === 'listing') el.title = 'Photo of a similar vehicle';
+        var tag = $('.src', el); if (tag && p.src === 'listing') tag.classList.add('on');
+      } else if (p.st === 'none') {
+        el.classList.remove('wait');
+        if (p.kind && SIL[p.kind] && !$('img', el)) { var svg = $('svg', el); if (svg) svg.outerHTML = SIL[p.kind]; }
+      }
+    });
+  }
+  function b64Url(b64, mime) {
+    var bin = atob(b64), u8 = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([u8], { type: mime || 'image/jpeg' }));
+  }
+  function setPhoto(id, st, extra) { PH[id] = Object.assign({}, PH[id] || {}, extra || {}, { st: st }); paint(id); }
+  function loadPhotos(ids) {
+    var want = ids.filter(function (id) { return !PH[id]; });
+    if (!want.length) return;
+    want.forEach(function (id) { PH[id] = { st: 'loading' }; });
+    for (var i = 0; i < want.length; i += 24) (function (chunk) {
+      api('pt_photos', { fileIds: chunk }).then(function (j) {
+        var seen = {};
+        (j.ok ? j.photos : []).forEach(function (p) {
+          seen[p.id] = 1;
+          if (p.thumb) setPhoto(p.id, 'img', { url: b64Url(p.thumb), src: p.src, kind: p.kind });
+          else if (p.make) { PH[p.id].kind = p.kind; MAKE.push(p.id); }
+          else setPhoto(p.id, 'none', { kind: p.kind });
+        });
+        chunk.forEach(function (id) { if (!seen[id]) setPhoto(id, 'none'); });
+        makeNext();
+      }).catch(function () {});
+    })(want.slice(i, i + 24));
+  }
+  var MAKE = [], MAKING = 0;
+  function makeNext() {
+    while (MAKING < 2 && MAKE.length) {
+      MAKING++;
+      makePhoto(MAKE.shift()).catch(function () {}).then(function () { MAKING--; makeNext(); });
+    }
+  }
+  // The photo in parts (3 MB each), drawn to about 480 px on its long side, shown, and sent back once to be kept.
+  function makePhoto(id) {
+    var all = [], first = null;
+    var get = function (part) {
+      return api('pt_photo', Object.assign({ fileId: id }, part ? { part: part } : {})).then(function (j) {
+        if (!j.ok || j.src === 'none' || !j.data) return null;
+        if (!first) first = j;
+        all.push(j.data);
+        if (j.parts && (j.part || 0) + 1 < j.parts) return get((j.part || 0) + 1);
+        return first;
+      });
+    };
+    return get(0).then(function (j) {
+      if (!j) return setPhoto(id, 'none', first ? { kind: first.kind } : {});
+      if (j.kept) return setPhoto(id, 'img', { url: b64Url(all.join('')), src: j.src, kind: j.kind });
+      var bin = atob(all.join('')), u8 = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return drawSmall(new Blob([u8], { type: j.mime })).then(function (small) {
+        setPhoto(id, 'img', { url: small.url, src: j.src, kind: j.kind });
+        api('pt_photo_keep', { fileId: id, key: j.key, data: small.b64 }).catch(function () {});
+      });
+    }).catch(function (e) { if (!e || e.message !== 'session') setPhoto(id, 'none'); });
+  }
+  function drawSmall(blob) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(blob), img = new Image();
+      img.onload = function () {
+        var max = 480, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+        if (!w || !h) { URL.revokeObjectURL(url); return rej(new Error('empty')); }
+        var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        var q = 0.82, d = c.toDataURL('image/jpeg', q);
+        while (d.length * 0.75 > 76000 && q > 0.4) { q -= 0.1; d = c.toDataURL('image/jpeg', q); }
+        var b64 = d.split(',')[1];
+        res({ b64: b64, url: b64Url(b64) });
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('decode')); };
+      img.src = url;
+    });
   }
 
   // ------------------------------------------------------------ add a vehicle (stepped)
@@ -218,8 +336,8 @@
         '<p class="small muted" style="margin:-4px 0 14px">Without the client’s email, emails about this vehicle come to you. Nothing is sent to the client until you send it.</p>' +
         '<label class="f"><span>Note to us <span class="muted" style="font-weight:500">(optional)</span></span><textarea class="in" id="nt" maxlength="2000">' + esc(d.note) + '</textarea></label>';
     }
-    shell('#/add', '<div class="box"><div class="head"><div><h1>Add vehicle</h1></div></div><div class="card"><div class="card-b">' + bar + h + '<p class="err" id="aerr"></p>' +
-      '<div class="box-act">' + (st ? '<button class="btn btn-o" id="aback">' + ic('left') + 'Back</button>' : '<span></span>') + '<button class="btn btn-p" id="anext">' + (st === 3 ? 'Add vehicle' : 'Continue') + '</button></div></div></div></div>');
+    shell('#/add', '<div class="box"><div class="card"><div class="card-b">' + bar + h + '<p class="err" id="aerr"></p>' +
+      '<div class="box-act">' + (st ? '<button class="btn btn-o" id="aback">' + ic('left') + 'Back</button>' : '<span></span>') + '<button class="btn btn-p" id="anext">' + (st === 3 ? 'Add vehicle' : 'Continue') + '</button></div></div></div></div>', { eyebrow: firmEyebrow(), title: 'Add vehicle', sub: 'The client’s vehicle becomes a file with us, and its value starts by itself.' });
     if (st) $('#aback').onclick = function () { save(); A.step--; drawAdd(); };
     $$('input[name=svc]').forEach(function (r) { r.onchange = function () { d.service = r.value; $$('.opt').forEach(function (o) { o.classList.toggle('on', $('input', o).checked); }); }; });
     if (st === 1) {
@@ -279,21 +397,22 @@
   var CUR = null, POLL = null;
   function vehiclePage(id) {
     clearTimeout(POLL);
-    loading(S.admin ? '#/' : '#/');
+    loading('#/', { html: '<div class="vtop"><a class="back" href="#/">' + ic('left') + (S.admin ? 'All vehicles' : 'Vehicles') + '</a><div class="vh"><div class="vhl">' + thumb(id, (PH[id] && PH[id].kind) || 'car', true) + '</div></div></div>' });
     api('pt_file', { fileId: id }).then(function (j) {
-      if (!j.ok) return shell('#/', '<a class="back" href="#/">' + ic('left') + 'Vehicles</a><div class="card card-b">' + esc(j.message) + '</div>');
+      if (!j.ok) return shell('#/', '<div class="card card-b">' + esc(j.message) + '</div>', { html: '<div><a class="back" href="#/">' + ic('left') + 'Vehicles</a><h1>Vehicle</h1></div>' });
       CUR = j.file; drawVehicle();
       if (CUR.invoices.some(function (i) { return i.status === 'due'; })) api('pt_pay_check', { fileId: id }).then(function (x) { if (x.ok && x.file && x.paid) { CUR = x.file; drawVehicle(); toast('Payment received'); } }).catch(function () {});
     }).catch(function () {});
   }
   function drawVehicle() {
     var f = CUR;
-    var head = '<a class="back" href="#/">' + ic('left') + (S.admin ? 'All vehicles' : 'Vehicles') + '</a><div class="vh"><div><h1>' + esc(f.client.name) + '</h1><div class="sub"><span>' + esc(f.vehicle) + '</span><span>' + esc(f.service) + '</span>' + (S.admin && f.firm ? '<span>' + esc(f.firm.name) + '</span>' : '') + '</div></div><span class="st ' + esc(f.status.tone) + '" style="font-size:15px;margin-top:8px">' + esc(f.status.label) + '</span></div>';
+    var head = '<div class="vtop"><a class="back" href="#/">' + ic('left') + (S.admin ? 'All vehicles' : 'Vehicles') + '</a><div class="vh"><div class="vhl">' + thumb(f.id, f.vehicleKind, true) + '<div><p class="eyebrow">' + esc(f.service) + '</p><h1>' + esc(f.client.name) + '</h1><div class="sub"><span>' + esc(f.vehicle) + '</span>' + (f.vin ? '<span>VIN ' + esc(f.vin) + '</span>' : '') + (S.admin && f.firm ? '<span>' + esc(f.firm.name) + '</span>' : '') + '</div></div></div><span class="st ' + esc(f.status.tone) + '" style="font-size:15px">' + esc(f.status.label) + '</span></div></div>';
     var due = f.invoices.some(function (i) { return i.status === 'due'; });
     var noValue = !f.values.running && !f.values.dv && !f.values.ours && !f.values.asked && f.docs.length;   // finished by our appraiser: its documents say it
     var left = [due ? payCard(f) : '', noValue ? '' : valueCard(f), orderCard(f), stepsCard(f), needsCard(f), docsCard(f)].filter(Boolean).join('');
     var right = [due ? '' : payCard(f), clientCard(f), notesCard(f), detailsCard(f)].filter(Boolean).join('');
-    shell('#/', head + '<div class="grid2"><div class="stack">' + left + '</div><div class="stack">' + right + '</div></div>');
+    shell('#/', '<div class="grid2"><div class="stack">' + left + '</div><div class="stack">' + right + '</div></div>', { html: head });
+    loadPhotos([f.id]);
     wireVehicle();
     if (f.values.running) watchValue();
   }
@@ -498,8 +617,7 @@
     var code = S.firm ? S.firm.code : '';
     var tabs = L.TOOLS.map(function (t) { return '<button data-t="' + t.id + '" class="' + (VAL_TOOL === t.id ? 'on' : '') + '">' + esc(t.name) + '</button>'; }).join('');
     var tool = L.TOOLS.filter(function (t) { return t.id === VAL_TOOL; })[0];
-    shell('#/values', '<div class="head"><div><h1>Check a value</h1><p>Our live tools, the same ones on estimateconsultants.com. Free values from current market data; reports ordered here are linked to your firm.</p></div></div>' +
-      '<div class="card"><div class="toolbar"><div class="seg">' + tabs + '</div></div><div class="card-b"><p class="small muted" style="margin-bottom:12px">' + esc(tool.text) + '</p><div data-ec-tool="' + esc(VAL_TOOL) + '"' + (code ? ' data-firm="' + esc(code) + '"' : '') + '><div class="loader"></div></div></div></div>');
+    shell('#/values', '<div class="card"><div class="toolbar"><div class="seg">' + tabs + '</div></div><div class="card-b"><p class="small muted" style="margin-bottom:12px">' + esc(tool.text) + '</p><div data-ec-tool="' + esc(VAL_TOOL) + '"' + (code ? ' data-firm="' + esc(code) + '"' : '') + '><div class="loader"></div></div></div></div>', { eyebrow: firmEyebrow(), title: 'Check a value', sub: 'Our live tools, the same ones on estimateconsultants.com. Free values from current market data; reports ordered here are linked to your firm.' });
     $$('.seg button').forEach(function (b) { b.onclick = function () { VAL_TOOL = b.getAttribute('data-t'); valuesPage(); }; });
     mountWidgets();
   }
@@ -512,9 +630,7 @@
       return '<section class="card tool"><div class="l"><h2>' + esc(t.name) + '</h2><p class="small muted" style="margin-top:6px">' + esc(t.text) + '</p><div class="code" id="c-' + t.id + '">' + esc(snippet) + '</div><button class="btn btn-o btn-s" data-copy="' + t.id + '">' + ic('copy') + '<span>Copy code</span></button></div>' +
         '<div class="r"><p class="small muted" style="margin-bottom:8px;display:flex;gap:6px;align-items:center">' + ic('eye') + 'Live preview</p><div data-ec-tool="' + esc(t.id) + '" data-firm="' + esc(code) + '"' + (THEME ? ' data-theme="dark"' : '') + '><div class="loader"></div></div></div></section>';
     }).join('');
-    shell('#/tools', '<div class="head"><div><h1>Website tools</h1><p>Put our value tools on your firm’s website. Paste the code where the tool should appear. Visitors who order are linked to your firm by your code, ' + esc(code) + '.</p></div>' +
-      '<div class="seg theme-sel"><button data-th="" class="' + (THEME ? '' : 'on') + '">Light</button><button data-th="dark" class="' + (THEME ? 'on' : '') + '">Dark</button></div></div>' +
-      '<section class="card how"><div class="card-b"><h2>How to add a tool to your website</h2>' +
+    shell('#/tools', '<section class="card how"><div class="card-b"><h2>How to add a tool to your website</h2>' +
       '<ol class="how-steps"><li><b>Copy the code</b> for the tool you want below. Your firm code is already in it.</li>' +
       '<li><b>Open the page</b> on your website where the tool should appear, in your site\u2019s editor.</li>' +
       '<li><b>Add a code or HTML block</b> there and paste the code into it.</li>' +
@@ -530,7 +646,7 @@
       '<p class="small muted" style="margin-top:12px">Questions: <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a></p>' +
       '</div></section>' +
       '<div class="stack">' + cards + '</div>' +
-      '<section class="card" style="margin-top:16px"><div class="card-b"><h3>Your client link</h3><p class="small muted" style="margin:4px 0 10px">Send it to a client to start online with us. Their vehicle is added to your list.</p><div class="code" style="margin:0 0 10px">' + esc(L.clientStartLink(code)) + '</div><button class="btn btn-o btn-s" id="cpl">' + ic('copy') + '<span>Copy link</span></button></div></section>');
+      '<section class="card" style="margin-top:16px"><div class="card-b"><h3>Your client link</h3><p class="small muted" style="margin:4px 0 10px">Send it to a client to start online with us. Their vehicle is added to your list.</p><div class="code" style="margin:0 0 10px">' + esc(L.clientStartLink(code)) + '</div><button class="btn btn-o btn-s" id="cpl">' + ic('copy') + '<span>Copy link</span></button></div></section>', { eyebrow: firmEyebrow(), title: 'Website tools', sub: 'Put our value tools on your firm’s website. Paste the code where the tool should appear. Visitors who order are linked to your firm by your code, ' + esc(code) + '.', acts: '<div class="seg theme-sel" aria-label="Tool colors"><button data-th="" class="' + (THEME ? '' : 'on') + '">Light</button><button data-th="dark" class="' + (THEME ? 'on' : '') + '">Dark</button></div>' });
     $$('[data-copy]').forEach(function (b) { b.onclick = function () { copy(L.embedCode(b.getAttribute('data-copy'), code, THEME)); toast('Code copied'); }; });
     $$('[data-th]').forEach(function (b) { b.onclick = function () { THEME = b.getAttribute('data-th'); toolsPage(); }; });
     $('#cpl').onclick = function () { copy(L.clientStartLink(code)); toast('Link copied'); };
@@ -541,9 +657,10 @@
   // ------------------------------------------------------------ team and firm details
   function teamPage() {
     if (!S.firm) { location.hash = '#/'; return; }
-    loading('#/team');
+    var teamHead = { eyebrow: firmEyebrow(), title: 'Team', sub: 'Everyone at ' + esc(S.firm.name) + ' who can sign in and see the firm’s vehicles.' };
+    loading('#/team', teamHead);
     api('pt_team').then(function (j) {
-      if (!j.ok) return shell('#/team', '<div class="card card-b err">' + esc(j.message) + '</div>');
+      if (!j.ok) return shell('#/team', '<div class="card card-b err">' + esc(j.message) + '</div>', teamHead);
       var admin = S.me.role === 'admin';
       var rows = j.members.map(function (m) {
         return '<div class="item"><span class="ic">' + ic('team') + '</span><div class="x"><b>' + esc(m.name || m.email) + (m.email === S.me.email ? ' <span class="muted" style="font-weight:500">(you)</span>' : '') + '</b><span>' + esc(m.email) + ' · ' + (m.role === 'admin' ? 'Admin' : 'Staff') + (m.active ? '' : ' · Access off') + (m.last ? ' · Last signed in ' + esc(L.dateText(m.last)) : m.active ? ' · Not signed in yet' : '') + '</span></div>' +
@@ -553,7 +670,7 @@
         '<label class="f"><span>Access</span><select class="in" name="role"><option value="staff">Staff: vehicles, orders, payments and documents</option><option value="admin">Admin: also adds and turns off people</option></select></label><p class="err" id="merr"></p><div class="row" style="justify-content:space-between"><span class="small muted">They sign in at partners.estimateconsultants.com with that Google account.</span><button class="btn btn-p" type="submit">Add person</button></div></form>' : '';
       var firm = '<form id="ff"><label class="f"><span>Firm name</span><input class="in" name="firmName" value="' + esc(S.firm.name) + '"' + (admin ? '' : ' disabled') + ' maxlength="100"></label><label class="f"><span>Phone</span><input class="in" name="phone" type="tel" value="' + esc(S.firm.phone) + '"' + (admin ? '' : ' disabled') + ' maxlength="20"></label>' +
         '<dl class="kv" style="margin-bottom:14px"><dt>Firm code</dt><dd>' + esc(S.firm.code) + '</dd></dl>' + (admin ? '<p class="err" id="fferr"></p><div class="row" style="justify-content:space-between"><span id="ffsaved"></span><button class="btn btn-o btn-s" type="submit">Save</button></div>' : '') + '</form>';
-      shell('#/team', '<div class="head"><div><h1>Team</h1><p>Everyone at ' + esc(S.firm.name) + ' who can sign in and see the firm’s vehicles.</p></div></div><div class="grid2"><div>' + card('People', rows + add) + '</div><div>' + card('Firm details', firm) + '</div></div>');
+      shell('#/team', '<div class="grid2"><div>' + card('People', rows + add) + '</div><div>' + card('Firm details', firm) + '</div></div>', teamHead);
       $$('[data-off]').forEach(function (b) { b.onclick = function () { if (!confirm('Turn off access for ' + b.getAttribute('data-off') + '?')) return; busy(b, true); api('pt_member_off', { email: b.getAttribute('data-off') }).then(function (x) { if (!x.ok) { busy(b, false); return alert(x.message); } teamPage(); toast('Access turned off'); }).catch(function () {}); }; });
       var mf = $('#mf'); if (mf) mf.onsubmit = function (e) { e.preventDefault(); var b = $('button[type=submit]', mf); busy(b, true); api('pt_member_add', { name: mf.name.value, email: mf.email.value, role: mf.role.value }).then(function (x) { busy(b, false); if (!x.ok) return errIn($('#merr'), x.message); teamPage(); toast('Person added'); }).catch(function () {}); };
       var ff = $('#ff'); if (admin) ff.onsubmit = function (e) { e.preventDefault(); var b = $('button[type=submit]', ff); busy(b, true); api('pt_firm_save', { firmName: ff.firmName.value, phone: ff.phone.value }).then(function (x) { busy(b, false); if (!x.ok) return errIn($('#fferr'), x.message); S.firm = x.firm; errIn($('#fferr')); $('#ffsaved').innerHTML = '<span class="ok-line">' + ic('check') + 'Saved</span>'; }).catch(function () {}); };
@@ -563,15 +680,15 @@
   // ------------------------------------------------------------ the office: firms
   function firmsPage() {
     if (!S.admin) { location.hash = '#/'; return; }
-    loading('#/firms');
+    var firmsHead = { eyebrow: 'Office view', title: 'Firms', sub: 'Every firm account. Open one to see its vehicles.' };
+    loading('#/firms', firmsHead);
     api('pt_firms').then(function (j) {
-      if (!j.ok) return shell('#/firms', '<div class="card card-b err">' + esc(j.message) + '</div>');
+      if (!j.ok) return shell('#/firms', '<div class="card card-b err">' + esc(j.message) + '</div>', firmsHead);
       var rows = j.firms.map(function (f) { return '<tr data-c="' + esc(f.code) + '"><td class="c1"><b>' + esc(f.name) + '</b><span>' + esc(f.code) + '</span></td><td>' + esc(f.phone ? f.phone.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3') : '') + '</td><td>' + f.vehicles + '</td><td class="muted small">' + esc(L.dateText(f.created)) + '</td></tr>'; }).join('');
       var cards = j.firms.map(function (f) { return '<a href="#/firm/' + encodeURIComponent(f.code) + '"><div class="t1"><b>' + esc(f.name) + '</b><span class="muted">' + f.vehicles + ' vehicles</span></div><div class="t2">' + esc(f.code) + '</div></a>'; }).join('');
-      shell('#/firms', '<div class="head"><div><h1>Firms</h1><p>Every firm account. Open one to see its vehicles.</p></div></div>' +
-        '<div class="card">' + (j.firms.length ? '<table class="lst"><thead><tr><th>Firm</th><th>Phone</th><th>Vehicles</th><th>Since</th></tr></thead><tbody>' + rows + '</tbody></table><div class="cards-m">' + cards + '</div>' : '<div class="empty"><h3>No firms yet</h3><p>Firms appear here when they set up an account.</p></div>') + '</div>' +
+      shell('#/firms', '<div class="card">' + (j.firms.length ? '<table class="lst"><thead><tr><th>Firm</th><th>Phone</th><th>Vehicles</th><th>Since</th></tr></thead><tbody>' + rows + '</tbody></table><div class="cards-m">' + cards + '</div>' : '<div class="empty"><h3>No firms yet</h3><p>Firms appear here when they set up an account.</p></div>') + '</div>' +
         '<div class="grid2" style="margin-top:16px"><div>' + card('Add a firm', '<form id="af"><div class="f2"><label class="f"><span>Firm name</span><input class="in" name="firmName" maxlength="100"></label><label class="f"><span>Firm code <span class="muted" style="font-weight:500">(optional)</span></span><input class="in" name="code" maxlength="16" style="text-transform:uppercase"></label></div><div class="f2"><label class="f"><span>Admin’s name</span><input class="in" name="name" maxlength="80"></label><label class="f"><span>Admin’s Google email</span><input class="in" name="adminEmail" type="email" maxlength="120"></label></div><label class="f"><span>Phone</span><input class="in" name="phone" type="tel" maxlength="20"></label><p class="err" id="aferr"></p><div class="row" style="justify-content:flex-end"><button class="btn btn-p" type="submit">Add firm</button></div></form>') + '</div>' +
-        '<div>' + card('Put a file under a firm', '<form id="lf"><label class="f"><span>File number</span><input class="in" name="fileId" placeholder="EC-2026-5001" maxlength="40"></label><label class="f"><span>Firm</span><select class="in" name="firm">' + j.firms.map(function (f) { return '<option value="' + esc(f.code) + '">' + esc(f.name) + '</option>'; }).join('') + '</select></label><p class="err" id="lferr"></p><div class="row" style="justify-content:flex-end"><button class="btn btn-o" type="submit"' + (j.firms.length ? '' : ' disabled') + '>Link file</button></div></form>') + '</div></div>');
+        '<div>' + card('Put a file under a firm', '<form id="lf"><label class="f"><span>File number</span><input class="in" name="fileId" placeholder="EC-2026-5001" maxlength="40"></label><label class="f"><span>Firm</span><select class="in" name="firm">' + j.firms.map(function (f) { return '<option value="' + esc(f.code) + '">' + esc(f.name) + '</option>'; }).join('') + '</select></label><p class="err" id="lferr"></p><div class="row" style="justify-content:flex-end"><button class="btn btn-o" type="submit"' + (j.firms.length ? '' : ' disabled') + '>Link file</button></div></form>') + '</div></div>', firmsHead);
       $$('tbody tr').forEach(function (tr) { tr.onclick = function () { location.hash = '#/firm/' + encodeURIComponent(tr.getAttribute('data-c')); }; });
       $('#af').onsubmit = function (e) { e.preventDefault(); var f = e.target, b = $('button', f); busy(b, true); api('pt_firm_add', { firmName: f.firmName.value, code: f.code.value, name: f.name.value, adminEmail: f.adminEmail.value, phone: f.phone.value }).then(function (x) { busy(b, false); if (!x.ok) return errIn($('#aferr'), x.message); firmsPage(); toast('Firm added'); }).catch(function () {}); };
       $('#lf').onsubmit = function (e) { e.preventDefault(); var f = e.target, b = $('button', f); busy(b, true); api('pt_link', { fileId: f.fileId.value.trim().toUpperCase(), firm: f.firm.value }).then(function (x) { busy(b, false); if (!x.ok) return errIn($('#lferr'), x.message); errIn($('#lferr')); toast('File linked'); }).catch(function () {}); };
