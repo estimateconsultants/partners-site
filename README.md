@@ -22,6 +22,10 @@ a second way in only once the office app has a Google client id set; without one
 - Team: the firm's admin adds and turns off people;
 - Office view (our own Google accounts): every firm, every firm vehicle, add a firm, put a file under a firm.
 
+Signed-out visitors see a demo under the sign-in (the law firm emails link here): the live diminished value tool with no firm
+code, the one-page sample report (`assets/sample-report.pdf` and its picture, made-up example, drawn by the office app's
+`lib/law-sample.js`), and what a firm gets.
+
 The firm code only links clients and files to the firm. There is no discount, referral payout or donation.
 
 ## How it is built
