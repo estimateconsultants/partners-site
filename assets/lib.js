@@ -55,7 +55,14 @@
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
 
-  var api = { TOOLS: TOOLS, LOADER: LOADER, SITE: SITE, embedCode: embedCode, clientStartLink: clientStartLink, money: money, dollars: dollars, group: group, parts: parts, size64: size64, PART: PART, cleanVin: cleanVin, vinOk: vinOk, dateText: dateText, cleanCode: cleanCode };
+  /** The sign-in code as typed or pasted ("123 456", "Code: 123456"): its digits, at most 6. */
+  function codeDigits(text) { return String(text || '').replace(/\D/g, '').slice(0, 6); }
+  /** A typed email worth sending (the server checks it again). */
+  function emailOk(e) { var t = String(e || '').trim(); return t.length <= 200 && /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(t); }
+  /** Show "Sign in with Google" only with a real client id from the server. */
+  function showGoogle(id) { return /^[\w.-]{20,120}\.apps\.googleusercontent\.com$/.test(String(id || '')); }
+
+  var api = { TOOLS: TOOLS, LOADER: LOADER, SITE: SITE, embedCode: embedCode, clientStartLink: clientStartLink, money: money, dollars: dollars, group: group, parts: parts, size64: size64, PART: PART, cleanVin: cleanVin, vinOk: vinOk, dateText: dateText, cleanCode: cleanCode, codeDigits: codeDigits, emailOk: emailOk, showGoogle: showGoogle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PL = api;
 })(this);

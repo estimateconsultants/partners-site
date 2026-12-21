@@ -242,7 +242,18 @@ table.lst{width:100%;border-collapse:collapse}
 .si-card{width:100%;max-width:420px;background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:0 1px 2px rgba(16,24,20,.04),0 12px 36px rgba(20,40,30,.08);padding:34px 32px}
 .si-card h2{font-size:28px;letter-spacing:-.03em;margin-bottom:8px}
 .si-card p{color:var(--muted)}
-.gbtn{margin-top:24px;min-height:44px;display:flex;justify-content:center}
+.si-form{margin-top:22px}
+.si-form[hidden],#gwrap[hidden]{display:none}
+.si-form .btn-w{margin-top:4px}
+.si-form .sent{font-size:14px;color:var(--soft);display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;margin-bottom:14px;overflow-wrap:anywhere}
+.si-form .sent b{color:var(--text);font-weight:600}
+.si-form .sent .btn-t{min-height:28px;padding:0 6px;font-size:13.5px}
+.code-in{font-size:22px;letter-spacing:.32em;text-align:center;font-variant-numeric:tabular-nums;font-weight:600;padding-left:calc(12px + .32em)}
+.si-form .resend{margin-top:8px;font-weight:500;font-size:14px}
+.si-form .resend[disabled]{color:var(--muted);opacity:1;background:transparent}
+.or{display:flex;align-items:center;gap:12px;margin:24px 0 16px;color:var(--muted);font-size:13px}
+.or::before,.or::after{content:'';flex:1;border-top:1px solid var(--line)}
+.gbtn{min-height:44px;display:flex;justify-content:center}
 .dev{margin-top:22px;padding-top:16px;border-top:1px dashed var(--line)}
 
 /* dialog */
@@ -257,7 +268,7 @@ table.lst{width:100%;border-collapse:collapse}
 @media (max-width:980px){
   .grid2{grid-template-columns:1fr}
   .tool{grid-template-columns:1fr}.tool .l{border-right:0;border-bottom:1px solid var(--line2)}.tool .r{border-radius:0 0 var(--r) var(--r)}
-  .si{grid-template-columns:1fr}.si-l{padding:22px 20px 26px;min-height:0}.si-l h1{font-size:28px}.si-l .eyebrow{margin-top:120px}.si-l ul{display:none}.si-l .fine{display:none}.si-r{padding:24px 16px 40px;place-items:start center}.si-card{padding:26px 22px}
+  .si{grid-template-columns:1fr}.si-l{padding:22px 20px 26px;min-height:0}.si-l h1{font-size:28px}.si-l .eyebrow{margin-top:36px}.si-l .lede{display:none}.si-l ul{display:none}.si-l .fine{display:none}.si-r{padding:24px 16px 40px;place-items:start center}.si-card{padding:26px 22px}
 }
 @media (max-width:860px){
   .nav,.who{display:none}
