@@ -532,7 +532,7 @@
   }
   function orderCard(f) {
     var o = f.orders, boxes = [], chosen = '';
-    var rep = function (cents, btn) { return '<div class="p"><div class="ph"><h3>Non-certified appraisal</h3><span class="pr">' + L.money(cents) + '</span></div><ul><li>' + ic('check') + 'MarketTrue Market Value with every comparable vehicle and adjustment</li><li>' + ic('check') + 'Delivered right away</li><li>' + ic('check') + 'Not certified or signed</li></ul>' + btn + '</div>'; };
+    var rep = function (cents, btn) { return '<div class="p"><div class="ph"><h3>Non-certified appraisal</h3><span class="pr">' + L.money(cents) + '</span></div><ul><li>' + ic('check') + 'MarketTrue Market Value with every comparable vehicle and adjustment</li><li>' + ic('check') + 'Delivered right away</li><li>' + ic('check') + 'Not certified or signed</li><li>No money-back guarantee, and does not include appraisal clause work</li></ul>' + btn + '</div>'; };
     var cert = function (cents, btn) { return '<div class="p cert"><div class="ph"><h3>Certified appraisal</h3><span class="pr">' + (cents ? L.money(cents) : '') + '</span></div><ul><li>' + ic('check') + 'Reviewed, certified and signed by our appraiser</li><li>' + ic('check') + 'For the insurer, an appraisal clause or official use</li><li>' + ic('check') + 'Delivered here and to your client</li></ul>' + btn + '</div>'; };
     if (o.dv && o.dv.options.length) {
       o.dv.options.forEach(function (x) {
