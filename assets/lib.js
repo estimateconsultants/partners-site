@@ -6,8 +6,8 @@
   // The website's tools a firm can put on its own site (the loader on the main site, embed/ec-widget.js):
   // <div data-ec-tool="..." data-firm="CODE"></div> plus the script tag.
   var TOOLS = [
-    { id: 'total-loss', name: 'Car value and total loss', text: 'A visitor enters the VIN and mileage and sees the MarketTrue Market Value, can compare it with the insurer’s offer, and can order the Valuation Report or a certified appraisal.' },
-    { id: 'dv', name: 'Diminished value', text: 'A visitor enters the repaired vehicle’s details and sees its appraised diminished value, then can order the Valuation Report or a certified appraisal.' },
+    { id: 'total-loss', name: 'Car value and total loss', text: 'A visitor enters the VIN and mileage and sees the MarketTrue Market Value, can compare it with the insurer’s offer, and can order the non-certified appraisal or a certified appraisal.' },
+    { id: 'dv', name: 'Diminished value', text: 'A visitor enters the repaired vehicle’s details and sees its appraised diminished value, then can order the non-certified appraisal or a certified appraisal.' },
     { id: 'moto', name: 'Motorcycle value', text: 'The same for motorcycles: the market value from matching motorcycles, and the reports to order.' }
   ];
 
