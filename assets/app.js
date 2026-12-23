@@ -86,7 +86,7 @@
   function signinPage(msg) {
     app.innerHTML = '<div class="si"><section class="si-l">' + SIGNIN_IMG + '<a class="brand" href="#/"><img src="/assets/logo-sm.webp" alt="" width="48" height="38"><div class="bt"><b>Estimate Consultants</b><span>Partner Portal</span></div></a>' +
       '<p class="eyebrow">Partner Portal</p><h1>Your clients’ vehicles, appraisals and documents in one place.</h1>' +
-      '<p class="lede">For firms that work with Estimate Consultants. Add a client’s vehicle and see its value from current market data, order the Valuation Report or a certified appraisal, and follow every file to the finished documents.</p>' +
+      '<p class="lede">For firms that work with Estimate Consultants. Add a client’s vehicle and see its value from current market data, order the non-certified appraisal or a certified appraisal, and follow every file to the finished documents.</p>' +
       '<ul>' +
       '<li>' + ic('gauge') + '<div><b>Instant values</b>MarketTrue Market Value from matching vehicles for sale and sold near the client, not a formula.</div></li>' +
       '<li>' + ic('file') + '<div><b>Certified appraisals</b>Reviewed and signed by our appraiser, delivered here and to your client.</div></li>' +
@@ -532,17 +532,17 @@
   }
   function orderCard(f) {
     var o = f.orders, boxes = [], chosen = '';
-    var rep = function (cents, btn) { return '<div class="p"><div class="ph"><h3>Valuation Report</h3><span class="pr">' + L.money(cents) + '</span></div><ul><li>' + ic('check') + 'MarketTrue Market Value with every comparable vehicle and adjustment</li><li>' + ic('check') + 'Delivered right away</li><li>' + ic('check') + 'Not certified or signed</li></ul>' + btn + '</div>'; };
+    var rep = function (cents, btn) { return '<div class="p"><div class="ph"><h3>Non-certified appraisal</h3><span class="pr">' + L.money(cents) + '</span></div><ul><li>' + ic('check') + 'MarketTrue Market Value with every comparable vehicle and adjustment</li><li>' + ic('check') + 'Delivered right away</li><li>' + ic('check') + 'Not certified or signed</li><li>No money-back guarantee, and does not include appraisal clause work</li></ul>' + btn + '</div>'; };
     var cert = function (cents, btn) { return '<div class="p cert"><div class="ph"><h3>Certified appraisal</h3><span class="pr">' + (cents ? L.money(cents) : '') + '</span></div><ul><li>' + ic('check') + 'Reviewed, certified and signed by our appraiser</li><li>' + ic('check') + 'For the insurer, an appraisal clause or official use</li><li>' + ic('check') + 'Delivered here and to your client</li></ul>' + btn + '</div>'; };
     if (o.dv && o.dv.options.length) {
       o.dv.options.forEach(function (x) {
         var on = o.dv.chosen && o.dv.chosen.key === x.key;
-        var btn = '<button class="btn ' + (x.certified ? 'btn-p' : 'btn-o') + ' btn-w" data-dv="' + esc(x.key) + '">' + (on ? (o.dv.chosen.payable ? 'Pay ' + L.money(x.cents) : 'Chosen') : x.certified ? 'Order certified appraisal' : 'Get the Valuation Report') + '</button>';
+        var btn = '<button class="btn ' + (x.certified ? 'btn-p' : 'btn-o') + ' btn-w" data-dv="' + esc(x.key) + '">' + (on ? (o.dv.chosen.payable ? 'Pay ' + L.money(x.cents) : 'Chosen') : x.certified ? 'Order certified appraisal' : 'Get the non-certified appraisal') + '</button>';
         boxes.push(x.certified ? cert(x.cents, btn) : rep(x.cents, btn));
       });
       if (o.dv.chosen && o.dv.chosen.next) chosen = '<div class="chosen">' + ic('check') + '<span>' + esc(o.dv.chosen.next) + '</span></div>';
     } else {
-      if (o.report) boxes.push(rep(o.report.cents, '<button class="btn btn-o btn-w" id="orep">Get the Valuation Report</button>'));
+      if (o.report) boxes.push(rep(o.report.cents, '<button class="btn btn-o btn-w" id="orep">Get the non-certified appraisal</button>'));
       if (o.cert) {
         var btn;
         if (o.cert.action === 'acv') btn = o.cert.ordered ? '<button class="btn btn-o btn-w" disabled>Ordered</button>' : '<button class="btn btn-p btn-w" id="ocert">Order certified appraisal</button>';
