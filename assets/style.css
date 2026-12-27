@@ -364,3 +364,41 @@ table.lst{width:100%;border-collapse:collapse}
 .demo-get li:first-child{border-top:0}
 .demo-get li svg{color:#1f7a4d;flex:none;margin-top:2px}
 @media (max-width:980px){.demo{padding:36px 16px 56px}.demo-grid{grid-template-columns:1fr}}
+
+/* the vehicle's card (assets/app.js trackCard): the deep green and gold of the website's results */
+.trk{overflow:hidden;border:0;color:#e6efe9;background:linear-gradient(165deg,#1f5f44 0%,#164a35 45%,#0c2b1f 100%);box-shadow:0 18px 40px rgba(12,43,31,.28)}
+.trk h2{color:#fff}
+.trk .tp{position:relative;min-height:236px;display:flex;align-items:flex-end}
+.trk .tp .vth{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;box-shadow:none;background:linear-gradient(160deg,#2b7354,#174d37);color:rgba(255,255,255,.4)}
+.trk .tp .vth img{width:100%;height:100%;object-fit:cover;object-position:50% 45%}
+.trk .tp .vth>svg{width:46%;max-width:230px;height:auto;margin:-34px auto 0}
+.trk .tp::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,43,31,0) 34%,rgba(20,68,49,.78) 74%,#1a553d 100%);pointer-events:none}
+.trk .tt{position:relative;z-index:1;padding:0 24px 8px}
+.trk .tt p{margin:0;color:#f0cf8a;font-weight:600;font-size:14.5px}
+.trk .tt h2{font-size:clamp(23px,2.6vw,30px);line-height:1.12;letter-spacing:-.03em;margin-top:3px}
+.trk .src{z-index:2}
+.trk .ts{list-style:none;display:flex;margin:0;padding:22px 24px 4px}
+.trk .ts li{flex:1 1 0;min-width:0;position:relative;text-align:center;padding:0 5px}
+.trk .ts li::before{content:"";position:absolute;top:13px;right:50%;width:100%;height:3px;background:rgba(255,255,255,.16)}
+.trk .ts li:first-child::before{display:none}
+.trk .ts li.done::before,.trk .ts li.now::before{background:linear-gradient(90deg,#cf9f48,#f6dc9c)}
+.trk .ts .d{position:relative;z-index:1;width:29px;height:29px;margin:0 auto 9px;border-radius:50%;display:grid;place-items:center;background:#123f2d;border:2px solid rgba(255,255,255,.24);box-sizing:border-box}
+.trk .ts .done .d{border:0;color:#2a1f08;background:linear-gradient(150deg,#fbeec6,#e2bd70 55%,#b98a3a);box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.trk .ts .now .d{border-color:#f0cf8a;box-shadow:0 0 0 5px rgba(240,207,138,.2)}
+.trk .ts .d svg{width:15px;height:15px;stroke-width:3}
+.trk .ts b{display:block;font-weight:600;font-size:13px;line-height:1.3;color:#e6efe9}
+.trk .ts li:not(.done):not(.now) b{color:rgba(230,239,233,.6);font-weight:500}
+.trk .tn{margin:0;padding:12px 24px 0;font-size:14px;line-height:1.5;color:#c9dbd1}.trk .tn b{color:#f0cf8a;font-weight:600}
+.trk .tl2{margin-top:20px;background:rgba(3,16,11,.36);border-top:1px solid rgba(240,207,138,.28)}
+.trk .tr{display:flex;align-items:center;gap:14px;padding:15px 24px}.trk .tr+.tr{border-top:1px solid rgba(255,255,255,.09)}
+.trk .ti{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(240,207,138,.14);color:#f0cf8a}
+.trk .ti svg,.trk .tk svg{width:19px;height:19px}
+.trk .tr .x{flex:1;min-width:0}.trk .tr .x b{display:block;font-weight:600;font-size:15.5px;color:#fff;overflow-wrap:anywhere}.trk .tr .x span{display:block;font-size:13px;color:#b9cfc3;margin-top:1px}
+.trk .ta{font-weight:600;font-size:16.5px;color:#fff;font-variant-numeric:tabular-nums}.trk .tk{color:#b9cfc3}
+.btn-g{background:linear-gradient(170deg,#fbeec6,#e4c078 48%,#c8994a);color:#231a07;font-weight:700;box-shadow:0 5px 14px rgba(0,0,0,.3)}.btn-g:hover{filter:brightness(1.05)}
+.btn-g.busy::after{border-color:rgba(35,26,7,.3);border-top-color:#231a07}
+@media (max-width:760px){.trk .tp{min-height:214px}.trk .tt,.trk .ts,.trk .tn{padding-left:16px;padding-right:16px}.trk .tr{padding:14px 16px;gap:11px}.trk .ts li{padding:0 3px}.trk .ts b{font-size:12px}.trk .ts.many b{display:none}.trk .ts.many .d{width:24px;height:24px;margin-bottom:0}.trk .ts.many li::before{top:11px}}
+@media (min-width:761px){.trk .tn[data-few] b{color:#f0cf8a}}
+.trk .src{left:auto!important;right:12px;top:12px;bottom:auto!important}
+.trk .tn:last-child{padding-bottom:22px}.trk .ts:last-child{padding-bottom:24px}
+@media (min-width:761px){.trk .tp{min-height:320px}.trk .tp .vth img{object-position:50% 40%}}
