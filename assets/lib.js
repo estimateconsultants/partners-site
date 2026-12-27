@@ -62,7 +62,12 @@
   /** Show "Sign in with Google" only with a real client id from the server. */
   function showGoogle(id) { return /^[\w.-]{20,120}\.apps\.googleusercontent\.com$/.test(String(id || '')); }
 
-  var api = { TOOLS: TOOLS, LOADER: LOADER, SITE: SITE, embedCode: embedCode, clientStartLink: clientStartLink, money: money, dollars: dollars, group: group, parts: parts, size64: size64, PART: PART, cleanVin: cleanVin, vinOk: vinOk, dateText: dateText, cleanCode: cleanCode, codeDigits: codeDigits, emailOk: emailOk, showGoogle: showGoogle };
+  /** "Certified Appraisal - 2020 Ford F-150.pdf" under the vehicle's own name: "Certified Appraisal". */
+  function docTitle(n) { var t = String(n || '').replace(/\.pdf$/i, ''), c = t.replace(/\s+-\s+(19|20)\d\d\s.*$/, '').trim(); return c || t; }
+  /** An invoice's line without the vehicle it already sits under. */
+  function payTitle(d) { return docTitle(d) || 'Payment'; }
+
+  var api = { docTitle: docTitle, payTitle: payTitle, TOOLS: TOOLS, LOADER: LOADER, SITE: SITE, embedCode: embedCode, clientStartLink: clientStartLink, money: money, dollars: dollars, group: group, parts: parts, size64: size64, PART: PART, cleanVin: cleanVin, vinOk: vinOk, dateText: dateText, cleanCode: cleanCode, codeDigits: codeDigits, emailOk: emailOk, showGoogle: showGoogle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PL = api;
 })(this);

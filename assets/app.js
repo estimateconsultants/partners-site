@@ -490,7 +490,7 @@
   var CUR = null, POLL = null;
   function vehiclePage(id) {
     clearTimeout(POLL);
-    loading('#/', { html: '<div class="vtop"><a class="back" href="#/">' + ic('left') + (S.admin ? 'All vehicles' : 'Vehicles') + '</a><div class="vh"><div class="vhl">' + thumb(id, (PH[id] && PH[id].kind) || 'car', true) + '</div></div></div>' });
+    loading('#/', { html: '<div class="vtop"><a class="back" href="#/">' + ic('left') + (S.admin ? 'All vehicles' : 'Vehicles') + '</a></div>' });
     api('pt_file', { fileId: id }).then(function (j) {
       if (!j.ok) return shell('#/', '<div class="card card-b">' + esc(j.message) + '</div>', { html: '<div><a class="back" href="#/">' + ic('left') + 'Vehicles</a><h1>Vehicle</h1></div>' });
       CUR = j.file; drawVehicle();
@@ -499,11 +499,10 @@
   }
   function drawVehicle() {
     var f = CUR;
-    var head = '<div class="vtop"><a class="back" href="#/">' + ic('left') + (S.admin ? 'All vehicles' : 'Vehicles') + '</a><div class="vh"><div class="vhl">' + thumb(f.id, f.vehicleKind, true) + '<div><p class="eyebrow">' + esc(f.service) + '</p><h1>' + esc(f.client.name) + '</h1><div class="sub"><span>' + esc(f.vehicle) + '</span>' + (f.vin ? '<span>VIN ' + esc(f.vin) + '</span>' : '') + (S.admin && f.firm ? '<span>' + esc(f.firm.name) + '</span>' : '') + '</div></div></div><span class="st ' + esc(f.status.tone) + '" style="font-size:15px">' + esc(f.status.label) + '</span></div></div>';
-    var due = f.invoices.some(function (i) { return i.status === 'due'; });
+    var head = '<div class="vtop"><a class="back" href="#/">' + ic('left') + (S.admin ? 'All vehicles' : 'Vehicles') + '</a><div class="vh"><div class="vhl"><div><p class="eyebrow">' + esc(f.service) + '</p><h1>' + esc(f.client.name) + '</h1><div class="sub"><span>' + esc(f.vehicle) + '</span>' + (f.vin ? '<span>VIN ' + esc(f.vin) + '</span>' : '') + (S.admin && f.firm ? '<span>' + esc(f.firm.name) + '</span>' : '') + '</div></div></div><span class="st ' + esc(f.status.tone) + '" style="font-size:15px">' + esc(f.status.label) + '</span></div></div>';
     var noValue = !f.values.running && !f.values.dv && !f.values.ours && !f.values.asked && f.docs.length;   // finished by our appraiser: its documents say it
-    var left = [due ? payCard(f) : '', noValue ? '' : valueCard(f), orderCard(f), stepsCard(f), needsCard(f), docsCard(f)].filter(Boolean).join('');
-    var right = [due ? '' : payCard(f), clientCard(f), notesCard(f), detailsCard(f)].filter(Boolean).join('');
+    var left = [trackCard(f), noValue ? '' : valueCard(f), orderCard(f), needsCard(f), updatesCard(f)].filter(Boolean).join('');
+    var right = [clientCard(f), notesCard(f), detailsCard(f)].filter(Boolean).join('');
     shell('#/', '<div class="grid2"><div class="stack">' + left + '</div><div class="stack">' + right + '</div></div>', { html: head });
     loadPhotos([f.id]);
     wireVehicle();
@@ -558,12 +557,28 @@
     }
     return card('Order', '<div class="pick">' + boxes.join('') + '</div>' + chosen + '<p class="small muted" style="margin-top:12px">Values and fees are ' + BEFORE.toLowerCase() + '.</p>');
   }
-  function stepsCard(f) {
-    if (!f.steps.length) return '';
+  // One card for the vehicle (Kevin, Dec 27 2026, 11:58 AM: "Surely the part in the image can look better"): its photo, how far along it is, then
+  // what is due with its Pay button and what is finished with its Download button. It was three plain boxes (Progress, Payments, Documents).
+  function trackCard(f) {
     var cur = -1; f.steps.some(function (s, i) { if (!s.done) { cur = i; return true; } return false; });
-    var li = f.steps.map(function (s, i) { return '<li class="' + (s.done ? 'done' : i === cur ? 'now' : '') + '"><span class="d">' + (s.done ? ic('check') : '') + '</span><div><b>' + esc(s.name) + '</b>' + (i === cur && s.note ? '<span class="n">' + esc(s.note) + '</span>' : '') + '</div></li>'; }).join('');
+    var li = f.steps.map(function (s, i) { return '<li class="' + (s.done ? 'done' : i === cur ? 'now' : '') + '"><span class="d">' + (s.done ? ic('check') : '') + '</span><b>' + esc(s.name) + '</b></li>'; }).join('');
+    var now = cur >= 0 ? f.steps[cur] : null, many = f.steps.length > 4;
+    var inv = f.invoices.map(function (i) {
+      var due = i.status === 'due', paid = i.status === 'paid';
+      return '<div class="tr"><span class="ti">' + ic(paid ? 'check' : 'cardi') + '</span><div class="x"><b>' + esc(L.payTitle(i.desc)) + '</b><span>' + (paid ? 'Paid' + (i.paidAt ? ' ' + esc(i.paidAt) : '') : due ? (i.note ? esc(i.note) : 'Pay by card, or send your client the link') : 'Due when ready') + '</span></div>' +
+        (due ? '<button class="btn btn-g" data-pay="' + esc(i.id) + '"><span>Pay ' + L.money(i.cents) + '</span></button>' : '<span class="ta">' + L.money(i.cents) + '</span>') + '</div>';
+    }).join('');
+    var docs = f.docs.map(function (d) {
+      return '<div class="tr"><span class="ti">' + ic('file') + '</span><div class="x"><b>' + esc(L.docTitle(d.name)) + '</b><span>' + (f.locked ? 'Opens once paid' : 'Ready, PDF') + '</span></div>' +
+        (f.locked ? '<span class="tk">' + ic('lock') + '</span>' : '<button class="btn btn-g" data-doc="' + esc(d.id) + '" data-name="' + esc(d.name) + '">' + ic('down') + '<span>Download</span></button>') + '</div>';
+    }).join('');
+    return '<section class="card trk"><div class="tp">' + thumb(f.id, f.vehicleKind, true) + '<div class="tt"><p>' + esc(f.service) + '</p><h2>' + esc(f.vehicle) + '</h2></div></div>' +
+      (li ? '<ol class="ts' + (many ? ' many' : '') + '">' + li + '</ol>' + (now ? '<p class="tn"' + (many ? '' : ' data-few="1"') + '><b>Now: ' + esc(now.name) + '</b>' + (now.note ? ' ' + esc(now.note) : '') + '</p>' : '') : '') +
+      (inv || docs ? '<div class="tl2">' + inv + docs + '</div>' : '') + '</section>';
+  }
+  function updatesCard(f) {
     var upd = (f.updates || []).slice(0, 3).map(function (u) { return '<div class="note office"><div class="nh"><b>Update</b><span>' + esc(u.date) + '</span></div><p>' + esc(u.text) + '</p></div>'; }).join('');
-    return card('Progress', '<ul class="tl">' + li + '</ul>' + (upd ? '<div style="margin-top:12px;border-top:1px solid var(--line2);padding-top:12px">' + upd + '</div>' : ''));
+    return upd ? card('Updates', upd) : '';
   }
   function needsCard(f) {
     var list = f.needs.filter(function (n) { return n.id !== 'other' || n.files.length || f.needs.length === 1; });
@@ -577,22 +592,6 @@
     };
     var items = list.filter(function (n) { return n.id !== 'other'; }).map(row).join('') + (other ? row(other) : '');
     return card('Documents needed', '<p class="small muted" style="margin:-4px 0 12px">PDF or photos, up to 25 MB each.</p>' + items);
-  }
-  function docsCard(f) {
-    if (!f.docs.length) return card('Documents', '<p class="muted">Finished appraisals and documents show here, ready to download.</p>');
-    var items = f.docs.map(function (d) {
-      return '<div class="item"><span class="ic">' + ic('file') + '</span><div class="x"><b>' + esc(d.name.replace(/\.pdf$/i, '')) + '</b><span>PDF</span></div>' +
-        (f.locked ? '<span class="small muted" style="display:flex;gap:6px;align-items:center">' + ic('lock') + 'Opens once paid</span>' : '<button class="btn btn-o btn-s" data-doc="' + esc(d.id) + '" data-name="' + esc(d.name) + '">' + ic('down') + '<span>Download</span></button>') + '</div>';
-    }).join('');
-    return card('Documents', items);
-  }
-  function payCard(f) {
-    if (!f.invoices.length) return '';
-    var items = f.invoices.map(function (i) {
-      var right = i.status === 'due' ? '<button class="btn btn-p btn-s" data-pay="' + esc(i.id) + '">' + ic('cardi') + '<span>Pay ' + L.money(i.cents) + '</span></button>' : '<div style="text-align:right"><div class="amt">' + L.money(i.cents) + '</div><span class="small ' + (i.status === 'paid' ? 'tick' : 'muted') + '">' + (i.status === 'paid' ? 'Paid' + (i.paidAt ? ' ' + esc(i.paidAt) : '') : 'Due when ready') + '</span></div>';
-      return '<div class="inv"><div class="x"><b>' + esc(i.desc) + '</b><span>' + esc(i.note || '') + '</span></div>' + right + '</div>';
-    }).join('');
-    return card('Payments', items + '<p class="small muted" style="margin-top:12px">Card payments on our secure payment page. You can also send your client the link to pay.</p>');
   }
   function clientCard(f) {
     var c = f.client;

@@ -63,3 +63,13 @@ test('sign-in helpers: the code from what was typed or pasted, a sendable email,
   assert.equal(L.showGoogle('not-a-client-id'), false);
   assert.equal(L.showGoogle('1234567890-partnerclientidpartnerclient.apps.googleusercontent.com'), true);
 });
+
+test('the vehicle card: titles without the vehicle they sit under; pay, progress and documents in one card', () => {
+  assert.equal(L.docTitle('Certified Appraisal - 2020 Ford F-150.pdf'), 'Certified Appraisal');
+  assert.equal(L.docTitle('Demand letter.pdf'), 'Demand letter');
+  assert.equal(L.payTitle('Estate or probate - 2020 Ford F-150'), 'Estate or probate');
+  assert.equal(L.payTitle(''), 'Payment');
+  const a = require('node:fs').readFileSync(require('node:path').join(__dirname, '../assets/app.js'), 'utf8');
+  assert.match(a, /data-pay="' \+ esc\(i\.id\)/); assert.match(a, /data-doc="' \+ esc\(d\.id\)/);
+  assert.match(a, /f\.locked \? 'Opens once paid'/, 'a finished document still opens only once paid');
+});
