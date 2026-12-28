@@ -403,3 +403,12 @@ table.lst{width:100%;border-collapse:collapse}
 .trk .tn:last-child{padding-bottom:22px}.trk .ts:last-child{padding-bottom:24px}
 @media (min-width:761px){.trk .tp{min-height:320px}.trk .tp .vth img{object-position:50% 40%}}
 .trk .tp .vth,.trk .tp .vth img{max-width:none!important;flex:none}
+/* the website's new look (Kevin, Dec 27 2026, 9:02 PM: "We have a new look"): deep green header with the gold shield, gold main buttons */
+.hd{background:rgba(9,32,24,.97);border-bottom:1px solid rgba(231,201,135,.22)}
+.brand img{border-radius:0;height:40px}.hd .brand,.hd .who b{color:#fff}.hd .brand span,.hd .who{color:#a9c4b6}
+.hd .nav a{color:#e3ede7;font-size:14.5px}.hd .nav a svg{color:#a9c4b6}.hd .nav a:hover{background:rgba(255,255,255,.08)}.hd .nav a.on{color:#f3dfae;background:rgba(231,201,135,.14)}.hd .nav a.on svg{color:#e7c987}
+.hd .btn-o{background:rgba(255,255,255,.06);color:#fff;border-color:rgba(255,255,255,.26)}.hd .btn-o:hover{background:rgba(255,255,255,.12);border-color:#e7c987}
+.tabs-m{background:transparent!important}.tabs-m a{color:#e3ede7!important}.tabs-m a.on{background:rgba(231,201,135,.14)!important;color:#f3dfae!important}
+.btn-p:not([disabled]):not(.busy){background:linear-gradient(180deg,#f3dda4,#dcb46a 55%,#cda053);color:#17201b;font-weight:700}.btn-p:hover:not([disabled]){filter:brightness(1.05)}
+.si-l::after{background:linear-gradient(180deg,rgba(11,42,31,.72) 0%,rgba(11,42,31,.45) 35%,rgba(9,32,24,.93) 78%,rgba(9,32,24,.97) 100%)}
+.si-l .eyebrow,.si-l li svg{color:#e7c987}.si-l li{border-top-color:rgba(231,201,135,.28)}
