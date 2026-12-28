@@ -71,7 +71,7 @@
     var nav = S.admin ? NAV_OFFICE : NAV;
     var links = nav.map(function (n) { return '<a href="' + n[0] + '"' + (n[0] === active ? ' class="on"' : '') + '>' + ic(n[2]) + esc(n[1]) + '</a>'; }).join('');
     var sub = S.admin ? 'Office view' : (S.firm ? S.firm.name : '');
-    app.innerHTML = '<header class="hd"><div class="hd-in"><a class="brand" href="#/"><img src="/assets/logo-sm.webp" alt="Estimate Consultants" width="48" height="38"><div class="bt"><b>Partner Portal</b><span>' + esc(sub) + '</span></div></a>' +
+    app.innerHTML = '<header class="hd"><div class="hd-in"><a class="brand" href="#/"><img src="/assets/shield.webp" alt="Estimate Consultants" width="34" height="40"><div class="bt"><b>Partner Portal</b><span>' + esc(sub) + '</span></div></a>' +
       '<nav class="nav" aria-label="Portal">' + links + '</nav><div class="hd-r"><div class="who"><b>' + esc(S.me.name || S.me.email) + '</b>' + esc(S.me.email) + '</div>' +
       '<button class="btn btn-o btn-s" id="so" title="Sign out">' + ic('out') + '<span>Sign out</span></button></div></div>' +
       '<nav class="tabs-m" aria-label="Portal">' + links + '</nav></header>' + top(head) + '<main class="wrap" id="main">' + body + '</main>';
@@ -84,7 +84,7 @@
   // (Google's script is loaded only then).
   var RESEND_S = 30;
   function signinPage(msg) {
-    app.innerHTML = '<div class="si"><section class="si-l">' + SIGNIN_IMG + '<a class="brand" href="#/"><img src="/assets/logo-sm.webp" alt="" width="48" height="38"><div class="bt"><b>Estimate Consultants</b><span>Partner Portal</span></div></a>' +
+    app.innerHTML = '<div class="si"><section class="si-l">' + SIGNIN_IMG + '<a class="brand" href="#/"><img src="/assets/shield.webp" alt="" width="34" height="40"><div class="bt"><b>Estimate Consultants</b><span>Partner Portal</span></div></a>' +
       '<p class="eyebrow">Partner Portal</p><h1>Your clients’ vehicles, appraisals and documents in one place.</h1>' +
       '<p class="lede">For firms that work with Estimate Consultants. Add a client’s vehicle and see its value from current market data, order the non-certified appraisal or a certified appraisal, and follow every file to the finished documents.</p>' +
       '<ul>' +
@@ -123,8 +123,8 @@
       '<p class="demo-sub">For most vehicles, before anyone pays. Measured from current market listings and real accident vehicles, not a formula.</p>' +
       '<div class="demo-grid"><section class="card demo-tool"><div class="card-b"><h3>Try the diminished value tool</h3><div data-ec-tool="dv"><div class="loader"></div></div></div></section>' +
       '<div class="demo-side"><section class="card demo-sample"><div class="card-b"><h3>Sample report</h3>' +
-      '<a class="demo-shot" href="/assets/sample-report.pdf?v=20261227b" target="_blank" rel="noopener"><img src="/assets/sample-report.webp?v=20261227b" alt="Sample report: the value chart, comparable vehicles, the partner portal and the tool on a firm\u2019s website (made-up example)" width="935" height="1113" loading="lazy" decoding="async"></a>' +
-      '<p class="small muted">Made-up example. <a href="/assets/sample-report.pdf?v=20261227b" target="_blank" rel="noopener">Open the PDF</a></p></div></section>' +
+      '<a class="demo-shot" href="/assets/sample-report.pdf?v=20261227c" target="_blank" rel="noopener"><img src="/assets/sample-report.webp?v=20261227c" alt="Sample report: a diminished value on the phone, the vehicles behind it, the partner portal and the tool on a firm\u2019s website (made-up example)" width="1100" height="1424" loading="lazy" decoding="async"></a>' +
+      '<p class="small muted">Made-up example. <a href="/assets/sample-report.pdf?v=20261227c" target="_blank" rel="noopener">Open the PDF</a></p></div></section>' +
       '<section class="card demo-get"><div class="card-b"><h3>What your firm gets</h3><ul>' +
       '<li>' + ic('gauge') + '<span>Actual appraised values online, before any payment</span></li>' +
       '<li>' + ic('file') + '<span>Certified appraisals, most within 24 hours on business days</span></li>' +
@@ -220,7 +220,7 @@
   }
 
   function setupPage() {
-    app.innerHTML = '<div class="wrap" style="max-width:680px;padding-top:48px"><a class="brand" href="#/" style="margin-bottom:28px"><img src="/assets/logo-sm.webp" alt="" width="48" height="38"><div class="bt"><b>Partner Portal</b><span>' + esc(S.me.email) + '</span></div></a>' +
+    app.innerHTML = '<div class="wrap" style="max-width:680px;padding-top:48px"><a class="brand" href="#/" style="margin-bottom:28px"><img src="/assets/shield.webp" alt="" width="34" height="40"><div class="bt"><b>Partner Portal</b><span>' + esc(S.me.email) + '</span></div></a>' +
       '<div class="card"><div class="card-h"><div><h2>Set up your firm</h2><p class="small muted" style="margin-top:4px">You’ll be your firm’s admin and can add your team next.</p></div></div><form class="card-b" id="sf">' +
       '<label class="f"><span>Firm name</span><input class="in" name="firmName" autocomplete="organization" required maxlength="100"></label>' +
       '<div class="f2"><label class="f"><span>Your name</span><input class="in" name="name" autocomplete="name" required maxlength="80" value="' + esc(S.me.name) + '"></label>' +
