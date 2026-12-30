@@ -86,10 +86,10 @@
   function signinPage(msg) {
     app.innerHTML = '<div class="si"><section class="si-l">' + SIGNIN_IMG + '<a class="brand" href="#/"><img src="/assets/shield.webp" alt="" width="34" height="40"><div class="bt"><b>Estimate Consultants</b><span>Partner Portal</span></div></a>' +
       '<p class="eyebrow">Partner Portal</p><h1>Your clients’ vehicles, appraisals and documents in one place.</h1>' +
-      '<p class="lede">For firms that work with Estimate Consultants. Add a client’s vehicle and see its value from current market data, order the non-certified appraisal or a certified appraisal, and follow every file to the finished documents.</p>' +
+      '<p class="lede">For firms that work with Estimate Consultants. Add a client’s vehicle and see its value from current market data, order the appraisal it needs, and follow every file to the finished documents.</p>' +
       '<ul>' +
       '<li>' + ic('gauge') + '<div><b>Instant values</b>MarketTrue Market Value from matching vehicles for sale and sold near the client, not a formula.</div></li>' +
-      '<li>' + ic('file') + '<div><b>Certified appraisals</b>Reviewed and signed by our appraiser, delivered here and to your client.</div></li>' +
+      '<li>' + ic('file') + '<div><b>Appraisals</b>Diminished value appraisals delivered instantly. Certified total loss appraisals reviewed and signed by our appraiser.</div></li>' +
       '<li>' + ic('car') + '<div><b>Every file, one list</b>Status, payments, documents and notes for each client’s vehicle.</div></li>' +
       '<li>' + ic('code') + '<div><b>Tools for your website</b>Our value tools on your own site, under your firm’s name.</div></li>' +
       '</ul><p class="fine">Estimate Consultants is an independent vehicle appraisal firm, not a law firm, and does not give legal advice.</p></section>' +
@@ -123,11 +123,12 @@
       '<p class="demo-sub">For most vehicles, before anyone pays. Measured from current market listings and real accident vehicles, not a formula.</p>' +
       '<div class="demo-grid"><section class="card demo-tool"><div class="card-b"><h3>Try the diminished value tool</h3><div data-ec-tool="dv"><div class="loader"></div></div></div></section>' +
       '<div class="demo-side"><section class="card demo-sample"><div class="card-b"><h3>Sample report</h3>' +
-      '<a class="demo-shot" href="/assets/sample-report.pdf?v=20261227c" target="_blank" rel="noopener"><img src="/assets/sample-report.webp?v=20261227c" alt="Sample report: a diminished value on the phone, the vehicles behind it, the partner portal and the tool on a firm\u2019s website (made-up example)" width="1100" height="1424" loading="lazy" decoding="async"></a>' +
-      '<p class="small muted">Made-up example. <a href="/assets/sample-report.pdf?v=20261227c" target="_blank" rel="noopener">Open the PDF</a></p></div></section>' +
+      '<a class="demo-shot" href="/assets/sample-report.pdf?v=20261230a" target="_blank" rel="noopener"><img src="/assets/sample-report.webp?v=20261230a" alt="Sample report: a diminished value on the phone, the vehicles behind it, the partner portal and the tool on a firm\u2019s website (made-up example)" width="1100" height="1424" loading="lazy" decoding="async"></a>' +
+      '<p class="small muted">Made-up example. <a href="/assets/sample-report.pdf?v=20261230a" target="_blank" rel="noopener">Open the PDF</a></p></div></section>' +
       '<section class="card demo-get"><div class="card-b"><h3>What your firm gets</h3><ul>' +
       '<li>' + ic('gauge') + '<span>Actual appraised values online, before any payment</span></li>' +
-      '<li>' + ic('file') + '<span>Certified appraisals, most within 24 hours on business days</span></li>' +
+      '<li>' + ic('file') + '<span>Diminished value appraisals, available instantly</span></li>' +
+      '<li>' + ic('file') + '<span>Certified total loss appraisals, most within 24 hours on business days</span></li>' +
       '<li>' + ic('car') + '<span>The partner portal: every client\u2019s vehicle, value and document in one place</span></li>' +
       '<li>' + ic('code') + '<span>The tools on your own website</span></li></ul>' +
       '<button class="btn btn-p btn-w" type="button" id="demo-go">Sign in or set up your firm</button></div></section></div></div></div></section>';
@@ -536,6 +537,8 @@
     if (o.dv && o.dv.options.length) {
       o.dv.options.forEach(function (x) {
         var on = o.dv.chosen && o.dv.chosen.key === x.key;
+        // the one diminished value appraisal (Kevin, Dec 30 2026): $299, not certified, delivered when it is paid
+        if (x.one) { boxes.push('<div class="p cert"><div class="ph"><h3>Diminished Value Appraisal</h3><span class="pr">' + L.money(x.cents) + '</span></div><ul><li>' + ic('check') + 'Every vehicle and the math</li><li>' + ic('check') + 'Demand letter and claim guide</li><li>' + ic('check') + 'Delivered as soon as it is paid</li>' + (x.guarantee ? '<li>' + ic('check') + 'Money-back guarantee</li>' : '') + '</ul><button class="btn btn-p btn-w" data-dv="' + esc(x.key) + '">' + (on ? (o.dv.chosen.payable ? 'Pay ' + L.money(x.cents) : 'Chosen') : 'Get the appraisal') + '</button></div>'); return; }
         var btn = '<button class="btn ' + (x.certified ? 'btn-p' : 'btn-o') + ' btn-w" data-dv="' + esc(x.key) + '">' + (on ? (o.dv.chosen.payable ? 'Pay ' + L.money(x.cents) : 'Chosen') : x.certified ? 'Order certified appraisal' : 'Get the non-certified appraisal') + '</button>';
         boxes.push(x.certified ? cert(x.cents, btn) : rep(x.cents, btn));
       });
