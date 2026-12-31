@@ -123,8 +123,8 @@
       '<p class="demo-sub">For most vehicles, before anyone pays. Measured from current market listings and real accident vehicles, not a formula.</p>' +
       '<div class="demo-grid"><section class="card demo-tool"><div class="card-b"><h3>Try the diminished value tool</h3><div data-ec-tool="dv"><div class="loader"></div></div></div></section>' +
       '<div class="demo-side"><section class="card demo-sample"><div class="card-b"><h3>Sample report</h3>' +
-      '<a class="demo-shot" href="/assets/sample-report.pdf?v=20261230b" target="_blank" rel="noopener"><img src="/assets/sample-report.webp?v=20261230b" alt="Sample report: a diminished value on the phone, the vehicles behind it, the partner portal and the tool on a firm\u2019s website (made-up example)" width="1100" height="1424" loading="lazy" decoding="async"></a>' +
-      '<p class="small muted">Made-up example. <a href="/assets/sample-report.pdf?v=20261230b" target="_blank" rel="noopener">Open the PDF</a></p></div></section>' +
+      '<a class="demo-shot" href="/assets/sample-report.pdf?v=20261230c" target="_blank" rel="noopener"><img src="/assets/sample-report.webp?v=20261230c" alt="Sample report: a diminished value on the phone, the vehicles behind it, the partner portal and the tool on a firm\u2019s website (made-up example)" width="1100" height="1424" loading="lazy" decoding="async"></a>' +
+      '<p class="small muted">Made-up example. <a href="/assets/sample-report.pdf?v=20261230c" target="_blank" rel="noopener">Open the PDF</a></p></div></section>' +
       '<section class="card demo-get"><div class="card-b"><h3>What your firm gets</h3><ul>' +
       '<li>' + ic('gauge') + '<span>Actual appraised values online, before any payment</span></li>' +
       '<li>' + ic('file') + '<span>Diminished value appraisals, available instantly</span></li>' +
