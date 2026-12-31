@@ -719,57 +719,35 @@
     $$('.seg button').forEach(function (b) { b.onclick = function () { VAL_TOOL = b.getAttribute('data-t'); valuesPage(); }; });
     mountWidgets();
   }
-  var ONE = false, THEME = '', PICK = L.TABS.map(function (t) { return t.id; }), COLOR = '', TITLE = '';   // the one box: its tabs in order (the first opens first), the firm's color and heading
-  try { var bx = JSON.parse(localStorage.getItem(KEY + '_box') || 'null'); if (bx) { PICK = L.TABS.map(function (t) { return t.id; }).filter(function (x) { return bx.p.indexOf(x) >= 0; }).sort(function (a, b) { return bx.p.indexOf(a) - bx.p.indexOf(b); }); if (!PICK.length) PICK = ['dv']; COLOR = String(bx.c || ''); TITLE = String(bx.t || ''); THEME = bx.d === 'dark' ? 'dark' : ''; } } catch (e) {}
-  function keepBox() { try { localStorage.setItem(KEY + '_box', JSON.stringify({ p: PICK, c: COLOR, t: TITLE, d: THEME })); } catch (e) {} }
+  var ONE = false, COLOR = '', TITLE = '', PICK = L.TABS.map(function (t) { return t.id; });   // the box: which tools (the first ticked opens first), the firm's color and heading
+  try { var bx = JSON.parse(localStorage.getItem(KEY + '_box') || 'null'); if (bx) { var pk = PICK.filter(function (x) { return bx.p.indexOf(x) >= 0; }); if (pk.length) PICK = pk; COLOR = String(bx.c || ''); TITLE = String(bx.t || ''); } } catch (e) {}
+  function keepBox() { try { localStorage.setItem(KEY + '_box', JSON.stringify({ p: PICK, c: COLOR, t: TITLE })); } catch (e) {} }
+  // One box, one code (Kevin, Dec 30 2026, 11:20 PM: "make the website tools in the partner portal simpler"): what to show, the color, a heading, Copy. Codes for a single tool or
+  // the dark look that are already on a site keep working; one tool alone is one box ticked.
   function toolsPage() {
     if (!S.firm) { location.hash = '#/'; return; }
-    var code = S.firm.code;
-    var cards = L.TOOLS.map(function (t) {
-      var snippet = L.embedCode(t.id, code, THEME);
-      return '<section class="card tool"><div class="l"><h2>' + esc(t.name) + '</h2><p class="small muted" style="margin-top:6px">' + esc(t.text) + '</p><div class="code" id="c-' + t.id + '">' + esc(snippet) + '</div><button class="btn btn-o btn-s" data-copy="' + t.id + '">' + ic('copy') + '<span>Copy code</span></button></div>' +
-        '<div class="r"><p class="small muted" style="margin-bottom:8px;display:flex;gap:6px;align-items:center">' + ic('eye') + 'Live preview</p><div data-ec-tool="' + esc(t.id) + '" data-in="preview" data-firm="' + esc(code) + '"' + (THEME ? ' data-theme="dark"' : '') + '><div class="loader"></div></div></div></section>';
-    }).join('');
-    keepBox();
-    var allSnip = L.allCode(code, { tabs: PICK, theme: THEME, color: COLOR, title: TITLE });
-    var rows = PICK.concat(L.TABS.map(function (t) { return t.id; }).filter(function (x) { return PICK.indexOf(x) < 0; })).map(function (x) {
-      var t = L.TABS.filter(function (y) { return y.id === x; })[0], on = PICK.indexOf(x) >= 0;
-      return '<div class="tk"><label><input type="checkbox" data-tk="' + x + '"' + (on ? ' checked' : '') + (on && PICK.length === 1 ? ' disabled' : '') + '><span>' + esc(t.name) + '</span></label>' + (on ? (PICK[0] === x ? '<span class="small muted">Opens first</span>' : '<button class="btn btn-t btn-s" data-first="' + x + '">Open this first</button>') : '') + '</div>';
-    }).join('');
-    var all = '<section class="card tool"><div class="l"><h2>All tools in one box</h2><p class="small muted" style="margin-top:6px">One code. Visitors choose what they want to find out.</p><div class="tks" role="group" aria-label="Tabs to show">' + rows + '</div>' +
+    var code = S.firm.code; keepBox();
+    var snip = L.allCode(code, { tabs: PICK, color: COLOR, title: TITLE });
+    var picks = L.TABS.map(function (t) { var on = PICK.indexOf(t.id) >= 0; return '<label class="tk"><input type="checkbox" data-tk="' + t.id + '"' + (on ? ' checked' : '') + (on && PICK.length === 1 ? ' disabled' : '') + '><span>' + esc(t.name) + '</span></label>'; }).join('');
+    shell('#/tools', '<section class="card tool"><div class="l">' +
+      '<h3>Show</h3><div class="tks" role="group" aria-label="Tools to show">' + picks + '</div>' +
+      '<div class="bxc"><label for="bxc">Color</label><input type="color" id="bxc" value="' + esc(COLOR || '#1d3557') + '">' + (COLOR ? '<button class="btn btn-t btn-s" id="bxr">Reset</button>' : '') + '</div>' +
       '<label class="f"><span>Heading <span class="muted" style="font-weight:500">(optional)</span></span><input class="in" id="bxt" maxlength="70" value="' + esc(TITLE) + '"></label>' +
-      '<div class="bxc"><label for="bxc">Your color</label><input type="color" id="bxc" value="' + esc(COLOR || '#1d3557') + '">' + (COLOR ? '<button class="btn btn-t btn-s" id="bxr">Use ours</button>' : '') + '</div><div class="code">' + esc(allSnip) + '</div><button class="btn btn-p btn-s" id="cpall">' + ic('copy') + '<span>Copy code</span></button></div>' +
-      '<div class="r"><p class="small muted" style="margin-bottom:8px;display:flex;gap:6px;align-items:center">' + ic('eye') + 'Live preview</p><div data-ec-tool="all" data-in="preview" data-tools="' + esc(PICK.join(',')) + '" data-firm="' + esc(code) + '"' + (COLOR ? ' data-color="' + esc(COLOR) + '"' : '') + (TITLE ? ' data-title="' + esc(TITLE) + '"' : '') + (THEME ? ' data-theme="dark"' : '') + '><div class="loader"></div></div></div></section>';
-    shell('#/tools', '<section class="card how"><div class="card-b"><h2>How to add a tool to your website</h2>' +
-      '<ol class="how-steps"><li><b>Copy the code</b> below. Your firm code is already in it.</li>' +
-      '<li><b>Open the page</b> on your website where the tool should appear, in your site\u2019s editor.</li>' +
-      '<li><b>Add a code or HTML block</b> there and paste the code into it.</li>' +
-      '<li><b>Save and publish</b> the page, then open it to check the tool shows.</li></ol>' +
-      '<p class="small muted">The tool sizes itself to fit the space. </p>' +
-      '<details><summary>WordPress</summary><p>Edit the page, press <b>+</b>, choose <b>Custom HTML</b>, paste the code, then press <b>Update</b>.</p></details>' +
-      '<details><summary>Squarespace</summary><p>Edit the page, add a block, choose <b>Code</b>, paste the code, then <b>Save</b>. Squarespace allows code blocks on its Core plan and above.</p></details>' +
-      '<details><summary>Wix</summary><p>In the editor press <b>Add</b>, then <b>Embed code</b>, then <b>Embed HTML</b>. Choose <b>Code</b>, paste the code and press <b>Update</b>. Then drag the box taller (about 900 pixels) so the whole tool shows, since Wix sets that box\u2019s height itself.</p></details>' +
-      '<details><summary>Webflow</summary><p>Drag an <b>Embed</b> element onto the page, paste the code, press <b>Save and close</b>, then publish the site.</p></details>' +
-      '<details><summary>GoDaddy Website Builder</summary><p>Edit the page, add a section, choose <b>HTML</b>, paste the code into it, then publish.</p></details>' +
-      '<details><summary>Someone else manages your website</summary><p>Send them the code with the button below. They paste it where the tool should go, the same way as above.</p>' +
-      '<a class="btn btn-o btn-s" id="mailweb" href="#">' + ic('mail') + '<span>Email the code to your web person</span></a></details>' +
-      '<p class="small muted" style="margin-top:12px">Questions: <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a></p>' +
-      '</div></section>' +
-      '<div class="stack" style="margin-top:16px">' + all + '</div>' +
-      '<section class="card" style="margin-top:16px"><div class="card-b"><h3>When someone uses it</h3><p class="small muted" style="margin-top:4px">We email your firm’s admins their email address, vehicle and value, and list them under <a href="#/visitors">Website visitors</a>. The tool tells them so before they start. When one orders the $299 diminished value appraisal, their vehicle is added to your list with the certified copy to come.</p></div></section>' +
-      '<details class="one"' + (ONE ? ' open' : '') + '><summary>Or add a single tool on its own</summary><div class="stack">' + cards + '</div></details>' +
-      '<section class="card" style="margin-top:16px"><div class="card-b"><h3>Your client link</h3><p class="small muted" style="margin:4px 0 10px">Send it to a client to start online with us. Their vehicle is added to your list.</p><div class="code" style="margin:0 0 10px">' + esc(L.clientStartLink(code)) + '</div><button class="btn btn-o btn-s" id="cpl">' + ic('copy') + '<span>Copy link</span></button></div></section>', { eyebrow: firmEyebrow(), title: 'Website tools', sub: 'Put our value tools on your firm’s website. Paste the code where the tool should appear. Visitors who order are linked to your firm by your code, ' + esc(code) + '.', acts: '<div class="seg theme-sel" aria-label="Tool colors"><button data-th="" class="' + (THEME ? '' : 'on') + '">Light</button><button data-th="dark" class="' + (THEME ? 'on' : '') + '">Dark</button></div>' });
-    $$('[data-copy]').forEach(function (b) { b.onclick = function () { copy(L.embedCode(b.getAttribute('data-copy'), code, THEME)); toast('Code copied'); }; });
-    $$('[data-th]').forEach(function (b) { b.onclick = function () { THEME = b.getAttribute('data-th'); toolsPage(); }; });
-    $('#cpall').onclick = function () { copy(allSnip); toast('Code copied'); };
+      '<div class="tl-act"><button class="btn btn-p" id="cpall">' + ic('copy') + '<span>Copy code</span></button><a class="btn btn-o" id="mailweb" href="#">' + ic('mail') + '<span>Email it to your web person</span></a></div>' +
+      '<p class="small muted">Paste it into a code or HTML block on your page.</p>' +
+      '<details class="one"' + (ONE ? ' open' : '') + '><summary>Where to paste it</summary><dl class="hows"><dt>WordPress</dt><dd>Edit the page, press +, choose Custom HTML.</dd><dt>Squarespace</dt><dd>Edit the page, add a block, choose Code (Core plan and above).</dd>' +
+      '<dt>Wix</dt><dd>Add, Embed code, Embed HTML, then Code. Drag the box to about 900 pixels tall.</dd><dt>Webflow</dt><dd>Drag an Embed element onto the page.</dd><dt>GoDaddy</dt><dd>Edit the page, add a section, choose HTML.</dd></dl><div class="code">' + esc(snip) + '</div></details>' +
+      '</div><div class="r"><div data-ec-tool="all" data-in="preview" data-tools="' + esc(PICK.join(',')) + '" data-firm="' + esc(code) + '"' + (COLOR ? ' data-color="' + esc(COLOR) + '"' : '') + (TITLE ? ' data-title="' + esc(TITLE) + '"' : '') + '><div class="loader"></div></div></div></section>' +
+      '<section class="card" style="margin-top:16px"><div class="card-b lnk"><div><h3>Your client link</h3><p class="small muted" style="margin-top:4px">For a client who wants to start online. Their vehicle is added to your list.</p></div><button class="btn btn-o btn-s" id="cpl">' + ic('copy') + '<span>Copy link</span></button></div></section>',
+      { eyebrow: firmEyebrow(), title: 'Website tools', sub: 'Put our value tools on your website. We email you when someone uses them, and list them under <a href="#/visitors">Visitors</a>.' });
+    $('#cpall').onclick = function () { copy(snip); toast('Code copied'); };
     $('#bxt').onchange = function () { TITLE = this.value.replace(/\s+/g, ' ').trim(); toolsPage(); };
     $('#bxc').onchange = function () { COLOR = this.value; toolsPage(); };
     var bxr = $('#bxr'); if (bxr) bxr.onclick = function () { COLOR = ''; toolsPage(); };
-    $$('[data-tk]').forEach(function (i) { i.onchange = function () { var x = i.getAttribute('data-tk'); PICK = i.checked ? PICK.concat(x) : PICK.filter(function (y) { return y !== x; }); toolsPage(); }; });
-    $$('[data-first]').forEach(function (b) { b.onclick = function () { var x = b.getAttribute('data-first'); PICK = [x].concat(PICK.filter(function (y) { return y !== x; })); toolsPage(); }; });
+    $$('[data-tk]').forEach(function (i) { i.onchange = function () { PICK = L.TABS.map(function (t) { return t.id; }).filter(function (x) { return $('[data-tk="' + x + '"]').checked; }); toolsPage(); }; });
     var od = $('details.one'); od.ontoggle = function () { ONE = od.open; };
     $('#cpl').onclick = function () { copy(L.clientStartLink(code)); toast('Link copied'); };
-    var mw = $('#mailweb'); if (mw) { var body = 'Please add our vehicle value tool to our website. Paste the code below on the page where it should appear, in a code or HTML block.\n\n' + allSnip + '\n\nIt sizes itself to fit.'; mw.href = 'mailto:?subject=' + encodeURIComponent('Code for our website: vehicle value tool') + '&body=' + encodeURIComponent(body); }
+    $('#mailweb').href = 'mailto:?subject=' + encodeURIComponent('Code for our website: vehicle value tool') + '&body=' + encodeURIComponent('Please add our vehicle value tool to our website. Paste this into a code or HTML block where it should appear. It sizes itself to fit.\n\n' + snip);
     mountWidgets();
   }
 
