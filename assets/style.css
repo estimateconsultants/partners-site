@@ -412,3 +412,13 @@ table.lst{width:100%;border-collapse:collapse}
 .btn-p:not([disabled]):not(.busy){background:linear-gradient(180deg,#f3dda4,#dcb46a 55%,#cda053);color:#17201b;font-weight:700}.btn-p:hover:not([disabled]){filter:brightness(1.05)}
 .si-l::after{background:linear-gradient(180deg,rgba(11,42,31,.72) 0%,rgba(11,42,31,.45) 35%,rgba(9,32,24,.93) 78%,rgba(9,32,24,.97) 100%)}
 .si-l .eyebrow,.si-l li svg{color:#e7c987}.si-l li{border-top-color:rgba(231,201,135,.28)}
+
+/* the one box's tabs to show, the single tools folded, and the website visitors */
+.tks{margin:14px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden}.tk{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:4px 12px}.tk+.tk{border-top:1px solid var(--line2)}.tk label{display:flex;align-items:center;gap:10px;font-weight:550;cursor:pointer;min-height:38px}.tk input{width:18px;height:18px;accent-color:var(--green)}
+details.one{margin-top:16px}details.one>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.vis-h{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.vis-h p a{overflow-wrap:anywhere}.vis-v{display:flex;flex-wrap:wrap;gap:10px 28px;margin:12px 0 8px}.vis-v span{display:block;font-size:13px;color:var(--muted)}.vis-v b{font:700 18px var(--disp)}
+@media (min-width:981px) and (max-width:1320px){.hd .who{display:none}}
+.bxc{display:flex;align-items:center;gap:12px;margin:12px 0 14px;font-weight:550}.bxc input{width:52px;height:38px;padding:3px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer}
+.tl-act{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 10px}label.tk{justify-content:flex-start;gap:10px;font-weight:550;cursor:pointer}.tool .l .f{margin:0}
+.hows{margin:4px 0 12px;font-size:14px;line-height:1.5}.hows dt{font-weight:600;margin-top:8px}.hows dd{margin:0;color:var(--soft)}.lnk{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.lnk .btn{flex:none}
+details.one>summary{list-style:none;justify-content:space-between}details.one>summary::-webkit-details-marker{display:none}details.one>summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 6px 4px 12px;opacity:.6}details.one[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}.tool .l .tks{margin-top:8px}
