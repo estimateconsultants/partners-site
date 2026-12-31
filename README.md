@@ -59,4 +59,4 @@ Nothing is needed for the emailed code (it is sent from the office app's connect
    `https://partners.estimateconsultants.com` → Save. (Vercel preview addresses can't be added to Google, so Google
    sign-in works on the live address only.)
 
-- "Have it certified" (Kevin, Dec 30 2026, 10:39 PM: "Nothing extra. Yes add them"): once a firm has paid for its $299 diminished value appraisal, the vehicle's page offers certification at no extra charge, within 24 hours on business days, most the same day (`pt_certify`, office lib/firm-certify.js). Not in Massachusetts. The office must be released first.
+- The certified copy is part of a firm's $299 diminished value appraisal, at no extra charge (Kevin, Dec 30 2026, 10:46 PM: "I want it to be part of the purchase"): said on the order box and, once paid, on the vehicle's page (`orders.certify`, office lib/firm-certify.js). Nothing to press. Not in Massachusetts. The office must be released first.
