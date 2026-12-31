@@ -58,3 +58,5 @@ Nothing is needed for the emailed code (it is sent from the office app's connect
 2. Google Cloud console → APIs & Services → Credentials → that OAuth 2.0 client → Authorized JavaScript origins → add
    `https://partners.estimateconsultants.com` → Save. (Vercel preview addresses can't be added to Google, so Google
    sign-in works on the live address only.)
+
+- "Have it certified" (Kevin, Dec 30 2026, 10:39 PM: "Nothing extra. Yes add them"): once a firm has paid for its $299 diminished value appraisal, the vehicle's page offers certification at no extra charge, within 24 hours on business days, most the same day (`pt_certify`, office lib/firm-certify.js). Not in Massachusetts. The office must be released first.
