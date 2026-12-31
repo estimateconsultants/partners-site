@@ -40,7 +40,7 @@ test('the look: only the website’s own pictures from outside, and the page may
   const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const page = read('assets/app.js') + read('assets/style.css') + read('index.html');
   const outside = [...page.matchAll(/https:\/\/[a-z0-9.-]+/gi)].map((m) => m[0].toLowerCase());
-  for (const u of outside) assert.ok(['https://www.estimateconsultants.com', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://accounts.google.com', 'https://vpic.nhtsa.dot.gov', 'https://appraisals.estimateconsultants.com'].includes(u), u);
+  for (const u of outside) assert.ok(['https://www.estimateconsultants.com', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://accounts.google.com', 'https://appleid.cdn-apple.com', 'https://vpic.nhtsa.dot.gov', 'https://appraisals.estimateconsultants.com'].includes(u), u);
   assert.match(read('assets/style.css'), /www\.estimateconsultants\.com\/images\/bg-light\.webp/, 'the site’s faded car photo behind every page');
   assert.match(read('assets/app.js'), /\/images\/px\//);
   assert.match(read('assets/app.js'), /[0-9]+-1600\.webp/);
@@ -79,4 +79,15 @@ test('the one box: a code for every tool, or only the chosen ones with the first
   assert.match(L.allCode('sample', { tabs: ['total-loss', 'dv', 'nope', 'dv'], theme: 'dark' }), /data-ec-tool="all" data-tools="total-loss,dv" data-firm="SAMPLE" data-theme="dark"/);
   assert.match(L.allCode('sample', { color: '#1D3557', title: 'Your car & "what" <b>' }), /data-color="#1d3557" data-title="Your car &amp; &quot;what&quot; &lt;b&gt;">/);
   assert.doesNotMatch(L.allCode('sample', { color: 'red"' }), /data-color/);
+});
+
+test('Continue with Apple: only with a whole offer from the server, loaded only then, and allowed by the page rules as a script and nothing more', () => {
+  const o = { id: 'com.example.web', state: 'as1.x.y.z', nonce: 'a'.repeat(64) };
+  assert.equal(L.showApple(o), true);
+  for (const bad of [undefined, null, {}, { ...o, id: '' }, { ...o, state: '' }, { ...o, nonce: 'short' }]) assert.equal(L.showApple(bad), false);
+  const read = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f), 'utf8'), js = read('assets/app.js');
+  assert.equal(read('index.html').includes('appleid'), false); assert.equal(js.split('loadApple(').length, 3); assert.equal(js.split('appleButton(').length, 4, 'the offer, the hourly refresh, the function');
+  assert.match(js, /if \(L\.showApple\(j\.apple\)\) appleButton\(j\.apple, false\)/); assert.match(js, /x\.state !== o\.state\) return signinPage/);
+  const csp = JSON.parse(read('vercel.json')).headers[0].headers.find((h) => h.key === 'Content-Security-Policy').value.split('; ').filter((d) => /apple/.test(d));
+  assert.equal(csp.length, 1); assert.match(csp[0], /^script-src .*https:\/\/appleid\.cdn-apple\.com\/appleauth\/ /);
 });

@@ -51,6 +51,8 @@ Tests (the page's helpers): `node --test tests/*.test.js`. The server's tests ar
 
 ## Settings Kevin makes (once, when adding Google as the second way in)
 
+Continue with Apple shows under Google's button once the office app's Vercel project has `APPLE_WEB_ID` (Apple's Services ID, one for both portals); see the office CLAUDE.md. Apple's script is loaded only then.
+
 Nothing is needed for the emailed code (it is sent from the office app's connected Google account, like the client portal's codes).
 
 1. Office app's Vercel project, Environment Variables: `PARTNER_GOOGLE_CLIENT_ID` = the OAuth client id to use for this

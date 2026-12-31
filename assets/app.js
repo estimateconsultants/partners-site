@@ -104,10 +104,11 @@
       '<label class="f"><span>6-digit code</span><input class="in code-in" id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="7" required></label>' +
       '<p class="err" id="cerr"></p><button class="btn btn-p btn-w" type="submit" id="cgo">Sign in</button>' +
       '<button class="btn btn-t btn-w resend" type="button" id="again" disabled>Send a new code</button></form>' +
-      '<div id="gwrap" hidden><div class="or"><span>or sign in with Google</span></div><div class="gbtn" id="gbtn"></div></div>' +
+      '<div id="gwrap" hidden><div class="or"><span id="ors">or sign in with Google</span></div><div class="gbtn" id="gbtn" hidden></div><div class="abtn" id="abtn" hidden></div></div>' +
       '<p class="err" id="serr">' + esc(msg || '') + '</p>' +
       '<p class="small muted" style="margin-top:22px">New firm? Sign in and set up your firm’s account in one step. Questions? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a>.</p>' +
       '<div id="devbox"></div></div></section></div>' + demoSection();
+    S.ticket = '';
     codeForm();
     mountWidgets(); // the demo's live diminished value tool (no firm code)
     $('#demo-go').onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); var e = $('#em'); if (e && !$('#ef').hidden) e.focus({ preventScroll: true }); };
@@ -115,6 +116,8 @@
       S.google = j.google || ''; S.dev = !!j.dev;
       if (S.dev) devButtons();
       if (L.showGoogle(S.google)) googleButton();
+      if (L.showApple(j.apple)) appleButton(j.apple, false);
+      if (L.showApple(j.apple)) $('#ors').textContent = 'or';
     }).catch(function () {});
   }
 
@@ -175,15 +178,15 @@
       if (digits.length !== 6) { errIn($('#cerr'), 'Please enter the 6-digit code.'); code.focus(); return; }
       var btn = $('#cgo');
       errIn($('#cerr'), ''); busy(btn, true);
-      api('pt_code_verify', { email: email, code: digits }).then(function (j) {
+      api('pt_code_verify', S.ticket ? { email: email, code: digits, appleTicket: S.ticket } : { email: email, code: digits }).then(function (j) {
         if (!j.ok) { busy(btn, false); errIn($('#cerr'), j.message || 'That code isn’t right.'); code.select(); if (j.reason === 'code_old') { again.disabled = false; again.textContent = 'Send a new code'; clearInterval(timer); } return; }
-        clearInterval(timer); keep(j); route();
+        clearInterval(timer); S.ticket = ''; keep(j); route();
       }).catch(function () { busy(btn, false); });
     }
     ef.onsubmit = function (e) { e.preventDefault(); send($('#esend'), $('#eerr')); };
     cf.onsubmit = function (e) { e.preventDefault(); check(); };
     again.onclick = function () { send(again, $('#cerr')); };
-    $('#chg').onclick = function () { clearInterval(timer); cf.hidden = true; ef.hidden = false; $('#sip').textContent = 'Enter your work email and we’ll send you a sign-in code.'; errIn($('#cerr'), ''); em.focus(); em.select(); };
+    $('#chg').onclick = function () { clearInterval(timer); cf.hidden = true; ef.hidden = false; $('#sip').textContent = S.ticket ? APPLE_ASK : 'Enter your work email and we’ll send you a sign-in code.'; errIn($('#cerr'), ''); em.focus(); em.select(); };
     // Typed or pasted: digits only; six of them sign in at once.
     code.oninput = function () {
       var d = L.codeDigits(code.value);
@@ -194,7 +197,7 @@
   }
 
   function googleButton() {
-    $('#gwrap').hidden = false;
+    $('#gwrap').hidden = false; $('#gbtn').hidden = false;
     $('#gbtn').innerHTML = '<div class="loader" style="padding:6px 0"></div>';
     loadGoogle(function () {
       try {
@@ -217,6 +220,62 @@
       if (!j.ok) return signinPage(j.message);
       keep(j); route();
     }).catch(function () {});
+  }
+  // "Continue with Apple" under Google's button (Dec 31 2026), only when the office app offers it; Apple's script is loaded only then. Apple's own script
+  // draws the button and opens a pop-up; the office app checks the signed answer. Someone who hides their email at Apple enters their work email once and
+  // proves it with the code (S.ticket: Apple's answer, waiting for it).
+  var APPLE_BAD = 'Couldn’t sign in with Apple. Try again, or use a code sent to your email.';
+  var APPLE_ASK = 'Apple keeps your email private. Enter your work email and we’ll send a code to connect it. You only do this once.';
+  var offer = null, offerTimer = null;
+  function appleButton(o, again) {
+    offer = o;
+    loadApple(function () {
+      var slot = $('#abtn'), a = window.AppleID && window.AppleID.auth;
+      if (!slot || !a) return;
+      try {
+        a.init({ clientId: o.id, scope: 'name email', redirectURI: location.origin + '/signin-apple', state: o.state, nonce: o.nonce, usePopup: true });
+        if (!again) {
+          slot.innerHTML = '<div id="appleid-signin" data-color="black" data-border="false" data-type="continue" data-border-radius="4" data-width="100%" data-height="100%"></div>';
+          a.renderButton();
+          if (!slot.querySelector('#appleid-signin > *')) return;
+          // our own handler opens the pop-up, once, whatever Apple's script listens to
+          var go = function (e) { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); appleGo(); };
+          slot.addEventListener('click', go, true); slot.addEventListener('keydown', go, true);
+          $('#gwrap').hidden = false; slot.hidden = false;
+        }
+      } catch (e) { return; }
+      clearTimeout(offerTimer);   // an offer is good for an hour: a page left open asks for a new one
+      offerTimer = setTimeout(function () { if (document.body.contains(slot) && !slot.busy) api('pt_signin').then(function (j) { if (L.showApple(j.apple)) appleButton(j.apple, true); }).catch(function () {}); }, 2400000);
+    });
+  }
+  function loadApple(done) {
+    if (window.AppleID && window.AppleID.auth) return done();
+    var s = document.createElement('script'); s.src = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js'; s.async = true; s.onload = done;
+    document.head.appendChild(s);
+  }
+  function appleGo() {
+    var slot = $('#abtn'), o = offer;
+    if (!slot || slot.busy || !o) return;
+    slot.busy = true; errIn($('#serr'), '');
+    window.AppleID.auth.signIn().then(function (r) {
+      var x = (r && r.authorization) || {}, n = (r && r.user && r.user.name) || {};
+      if (!x.id_token || x.state !== o.state) return signinPage(APPLE_BAD);
+      return api('pt_apple_web', { state: x.state, identityToken: x.id_token, name: [n.firstName, n.lastName].filter(Boolean).join(' ').slice(0, 80) }).then(function (j) {
+        if (j.ok) { keep(j); return route(); }
+        if (j.reason === 'link' && j.ticket) return appleLink(j.ticket);
+        signinPage(j.message || APPLE_BAD);
+      }, function () { signinPage(APPLE_BAD); });
+    }, function (e) {   // closed or cancelled: nothing to say, the button is still there
+      slot.busy = false;
+      var c = String((e && e.error) || '');
+      if (c && !/popup_closed_by_user|user_cancelled_authorize|user_trigger_new_signin_flow/.test(c)) errIn($('#serr'), APPLE_BAD);
+    });
+  }
+  function appleLink(ticket) {
+    S.ticket = ticket; clearTimeout(offerTimer);
+    $('#gwrap').hidden = true; $('#cf').hidden = true; $('#ef').hidden = false;
+    $('.si-card h2').textContent = 'One more step'; $('#sip').textContent = APPLE_ASK;
+    $('#em').value = ''; $('#em').focus();
   }
   // Local development only: the dev server (office dev/partner-dev.js) answers pt_signin with dev: true.
   function devButtons() {

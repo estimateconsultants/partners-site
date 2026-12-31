@@ -75,6 +75,8 @@
   function codeDigits(text) { return String(text || '').replace(/\D/g, '').slice(0, 6); }
   /** A typed email worth sending (the server checks it again). */
   function emailOk(e) { var t = String(e || '').trim(); return t.length <= 200 && /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(t); }
+  /** Show "Continue with Apple" only with a whole offer from the server: Apple's public id, the signed state and its nonce. */
+  function showApple(o) { return !!o && /^[A-Za-z0-9][A-Za-z0-9.-]{2,119}$/.test(String(o.id || '')) && /^as1\./.test(String(o.state || '')) && /^[a-f0-9]{64}$/.test(String(o.nonce || '')); }
   /** Show "Sign in with Google" only with a real client id from the server. */
   function showGoogle(id) { return /^[\w.-]{20,120}\.apps\.googleusercontent\.com$/.test(String(id || '')); }
 
@@ -83,7 +85,7 @@
   /** An invoice's line without the vehicle it already sits under. */
   function payTitle(d) { return docTitle(d) || 'Payment'; }
 
-  var api = { TABS: TABS, allCode: allCode, docTitle: docTitle, payTitle: payTitle, TOOLS: TOOLS, LOADER: LOADER, SITE: SITE, embedCode: embedCode, clientStartLink: clientStartLink, money: money, dollars: dollars, whenText: whenText, group: group, parts: parts, size64: size64, PART: PART, cleanVin: cleanVin, vinOk: vinOk, dateText: dateText, cleanCode: cleanCode, codeDigits: codeDigits, emailOk: emailOk, showGoogle: showGoogle };
+  var api = { TABS: TABS, allCode: allCode, docTitle: docTitle, payTitle: payTitle, TOOLS: TOOLS, LOADER: LOADER, SITE: SITE, embedCode: embedCode, clientStartLink: clientStartLink, money: money, dollars: dollars, whenText: whenText, group: group, parts: parts, size64: size64, PART: PART, cleanVin: cleanVin, vinOk: vinOk, dateText: dateText, cleanCode: cleanCode, codeDigits: codeDigits, emailOk: emailOk, showApple: showApple, showGoogle: showGoogle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PL = api;
 })(this);
