@@ -443,3 +443,35 @@ details.one>summary{list-style:none;justify-content:space-between}details.one>su
 .t1-bars+.vnote{margin-top:14px}
 @media (max-width:720px){.trk .tp{min-height:240px}}
 .card.trk .tn[data-few] b,.card.trk .tn b{color:#1f6b45}
+
+/* messages with our office, the firm's own notes, and the Messages page */
+.msgs{display:flex;flex-direction:column;gap:10px;max-height:380px;overflow:auto;padding:2px}
+.msg{display:grid;gap:3px;justify-items:start}.msg.me{justify-items:end}
+.msg p{margin:0;max-width:84%;padding:9px 13px;border-radius:14px;background:#eef2ee;white-space:pre-wrap;overflow-wrap:anywhere}.msg.me p{background:var(--green);color:#fff}
+.msg span{font-size:12.5px;color:var(--muted)}
+.compose{display:flex;gap:8px;align-items:flex-end;margin-top:14px}#of.compose{margin-top:0}.compose textarea.in{min-height:46px;flex:1}
+#own{margin-top:12px}
+.cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#8a6a25;color:#fff;font-size:12px;font-weight:700;margin-left:6px}
+.mrow{display:flex;gap:12px;align-items:center;padding:14px 18px;border-top:1px solid var(--line2);color:inherit;text-decoration:none}.mrow:first-child{border-top:0}.mrow:hover{background:#f6f8f5}
+.mt{flex:1;min-width:0;display:grid;gap:1px}.mh{display:flex;justify-content:space-between;gap:10px}.mh span{flex:none;font-size:13px;color:var(--muted)}.ms{font-size:14px;color:var(--muted)}.ms,.ml,.mh b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrow.new .ml{font-weight:600}
+
+.rh{margin:0 0 6px;font:600 17px/1.3 var(--body)}.runs>*{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;color:var(--text);text-decoration:none;border-top:1px solid var(--line2)}.runs>*:first-child{border-top:0}.runs b,.runs small{display:block}.runs small{color:var(--muted);font-size:13.5px}.runs strong{white-space:nowrap}
+
+/* ---------- the phone app's look (Kevin, Dec 31 2026, 10:53 AM: "The portal should look and operate much more like the app") ---------- */
+.hd{background:rgba(255,255,255,.96);border-bottom:1px solid #e3e8e2}.hd .brand,.hd .who b{color:#12211a}.hd .brand span,.hd .who{color:#4f5b55}
+.hd .nav a{color:#26312b}.hd .nav a svg{color:#5c6862}.hd .nav a:hover{background:#f3f6f2}.hd .nav a.on{color:#1f7a4d;background:#e8f3ec}.hd .nav a.on svg{color:#1f7a4d}
+.hd .btn-o{background:#fff;color:#26312b;border-color:#d6ddd6}.hd .btn-o:hover{background:#f3f6f2;border-color:#aab7ae}
+.btn-p:not([disabled]):not(.busy){background:#1f7a4d;color:#fff;font-weight:700;box-shadow:none}.btn-p:hover:not([disabled]){background:#19633f;filter:none}
+html,body{background:#fff}.band{background:#fff}.band .bg{display:none}.band::after,.band::before{display:none}
+.card{border:1px solid #d6ddd6;border-radius:16px;box-shadow:none}
+.btn{border-radius:12px}
+.cnt{background:#1f7a4d!important;color:#fff!important}
+@media (max-width:980px){
+  .tabs-m{position:fixed;z-index:30;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:0;overflow:visible;background:#fff!important;border-top:1px solid #e3e8e2;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  .tabs-m>a,.tabs-m summary{position:relative;flex:1;max-width:150px;min-height:54px;flex-direction:column;justify-content:center;gap:3px;padding:0;border-radius:10px;color:#55615b!important;font:500 12px/1.2 var(--body);background:none!important}.tabs-m>a svg{width:22px;height:22px}
+  .tabs-m>a.on,.tabs-m summary.on{color:#1f7a4d!important;background:none!important;font-weight:700}.tabs-m .cnt{position:absolute;top:3px;left:calc(50% + 5px)}
+  .tabs-m .more{flex:1;max-width:150px;position:static}.tabs-m summary{display:flex;align-items:center;list-style:none;cursor:pointer}.tabs-m summary::-webkit-details-marker{display:none}
+  .tabs-m summary i{width:22px;height:22px;background:radial-gradient(circle,currentColor 2px,transparent 2.4px) 0 50%/7.33px 7.33px repeat-x}
+  .tabs-m .more>div{position:absolute;right:10px;bottom:calc(100% + 8px);min-width:210px;padding:6px;border:1px solid #d6ddd6;border-radius:16px;background:#fff;box-shadow:0 16px 40px -14px rgba(16,40,28,.4)}.tabs-m .more a{min-height:48px;padding:0 14px;gap:12px;color:#26312b!important;font-size:16px}.tabs-m .more a.on{color:#1f7a4d!important;background:#e8f3ec!important}
+  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+}
