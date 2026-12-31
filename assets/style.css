@@ -422,3 +422,24 @@ details.one{margin-top:16px}details.one>summary{cursor:pointer;font-weight:600;m
 .tl-act{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 10px}label.tk{justify-content:flex-start;gap:10px;font-weight:550;cursor:pointer}.tool .l .f{margin:0}
 .hows{margin:4px 0 12px;font-size:14px;line-height:1.5}.hows dt{font-weight:600;margin-top:8px}.hows dd{margin:0;color:var(--soft)}.lnk{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.lnk .btn{flex:none}
 details.one>summary{list-style:none;justify-content:space-between}details.one>summary::-webkit-details-marker{display:none}details.one>summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 6px 4px 12px;opacity:.6}details.one[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}.tool .l .tks{margin-top:8px}
+
+/* ===== The phone look (Kevin, Dec 30 2026, 11:33 PM: "The customer portal and partner portal should draw inspiration from that too"): the vehicle fades into white, one big figure, bars ===== */
+.card{border-radius:20px}
+.trk{color:var(--text);background:#fff;border:1px solid #dde4dd;box-shadow:0 26px 60px -34px rgba(16,40,28,.5)}
+.trk h2{color:#12211a}.trk .tp{min-height:290px}
+.trk .tp .vth{background:linear-gradient(180deg,#e6ede7,#fff 92%);color:rgba(31,95,68,.3)}.trk .tp .vth img{object-position:50% 55%}
+.trk .tp::after{background:linear-gradient(180deg,rgba(255,255,255,0) 48%,rgba(255,255,255,.84) 78%,#fff 97%)}
+.trk .tt p{color:#1f6b45}.trk .tp .vth .src{left:auto;right:12px;top:12px;bottom:auto}
+.trk .ts li::before{background:#e3e8e2}.trk .ts li.done::before,.trk .ts li.now::before{background:#1f7a4d}
+.trk .ts .d{background:#fff;border-color:#c3cec5}.trk .ts .done .d{color:#fff;background:#1f7a4d;box-shadow:none}.trk .ts .now .d{border-color:#1f7a4d;box-shadow:0 0 0 5px rgba(31,122,77,.14)}
+.trk .ts b{color:#12211a}.trk .ts li:not(.done):not(.now) b{color:#66736b}
+.trk .tn{color:#4a5a51}.trk .tn b{color:#1f6b45}
+.trk .tl2{background:#f7f9f6;border-top:1px solid #e3e8e2}.trk .tr+.tr{border-top:1px solid #e3e8e2}.trk .ti{background:#e6f1ea;color:#1f6b45}.trk .tr .x b,.trk .ta{color:#12211a}.trk .tr .x span,.trk .tk{color:#5a675f}
+.trk .btn-g{box-shadow:0 3px 8px rgba(120,86,24,.22)}
+.big{font:800 clamp(38px,5vw,56px)/1.06 var(--disp);letter-spacing:-.04em;color:#12211a;font-variant-numeric:tabular-nums}.big.rg{font-size:clamp(24px,3.3vw,38px);white-space:nowrap}
+.t1-t{font-weight:600;font-size:16px;color:#86601a;margin:0 0 3px}.t1-bars{margin:22px 0 0}
+.t1-r{margin:0 0 17px}.t1-r:last-child{margin:0}.t1-r p{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px;margin:0;font-size:15px;color:#4f5b55}.t1-r b{font-weight:700;font-size:17px;color:#12211a;white-space:nowrap;font-variant-numeric:tabular-nums}.t1-r.g span{color:#86601a;font-weight:600}
+.t1-r i{display:block;height:16px;margin-top:6px;border-radius:9px;overflow:hidden;background:#e8ede8}.t1-r u{display:block;height:100%;border-radius:9px;background:#a6b2a9;text-decoration:none}.t1-r.g u{background:linear-gradient(180deg,#ecca86,#c1903d)}.t1-r.o u{background:linear-gradient(180deg,#38a06b,#1f7a4d)}
+.t1-bars+.vnote{margin-top:14px}
+@media (max-width:720px){.trk .tp{min-height:240px}}
+.card.trk .tn[data-few] b,.card.trk .tn b{color:#1f6b45}
