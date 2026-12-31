@@ -13,6 +13,16 @@
 
   function cleanCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24); }
 
+  // Every tool in one box, a tab each (Kevin, Dec 30 2026: "can they all be combined into one tool?"). The first tab opens first.
+  var TABS = [{ id: 'dv', name: 'Diminished value' }, { id: 'total-loss', name: 'Total loss' }, { id: 'moto', name: 'Motorcycle' }];
+  /** The box's code. o: {tabs: ids in order (all three in the usual order needs no list), theme, color ('#rrggbb'), title}. */
+  function allCode(code, o) {
+    o = o || {};
+    var ids = (o.tabs || []).filter(function (t, i, a) { return TABS.some(function (x) { return x.id === t; }) && a.indexOf(t) === i; }), usual = !ids.length || ids.join() === 'dv,total-loss,moto';
+    var title = String(o.title || '').replace(/\s+/g, ' ').trim().slice(0, 70).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return '<div data-ec-tool="all"' + (usual ? '' : ' data-tools="' + ids.join(',') + '"') + ' data-firm="' + cleanCode(code) + '"' + (/^#[0-9a-f]{6}$/i.test(o.color || '') ? ' data-color="' + o.color.toLowerCase() + '"' : '') + (title ? ' data-title="' + title + '"' : '') + (o.theme === 'dark' ? ' data-theme="dark"' : '') + '></div>\n<script src="' + LOADER + '" async></script>';
+  }
+
   /** The code a firm pastes on its site for one tool. theme: '' (light) or 'dark'. */
   function embedCode(tool, code, theme) {
     var t = TOOLS.some(function (x) { return x.id === tool; }) ? tool : 'total-loss';
@@ -67,7 +77,7 @@
   /** An invoice's line without the vehicle it already sits under. */
   function payTitle(d) { return docTitle(d) || 'Payment'; }
 
-  var api = { docTitle: docTitle, payTitle: payTitle, TOOLS: TOOLS, LOADER: LOADER, SITE: SITE, embedCode: embedCode, clientStartLink: clientStartLink, money: money, dollars: dollars, group: group, parts: parts, size64: size64, PART: PART, cleanVin: cleanVin, vinOk: vinOk, dateText: dateText, cleanCode: cleanCode, codeDigits: codeDigits, emailOk: emailOk, showGoogle: showGoogle };
+  var api = { TABS: TABS, allCode: allCode, docTitle: docTitle, payTitle: payTitle, TOOLS: TOOLS, LOADER: LOADER, SITE: SITE, embedCode: embedCode, clientStartLink: clientStartLink, money: money, dollars: dollars, group: group, parts: parts, size64: size64, PART: PART, cleanVin: cleanVin, vinOk: vinOk, dateText: dateText, cleanCode: cleanCode, codeDigits: codeDigits, emailOk: emailOk, showGoogle: showGoogle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PL = api;
 })(this);

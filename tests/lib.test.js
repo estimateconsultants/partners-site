@@ -73,3 +73,10 @@ test('the vehicle card: titles without the vehicle they sit under; pay, progress
   assert.match(a, /data-pay="' \+ esc\(i\.id\)/); assert.match(a, /data-doc="' \+ esc\(d\.id\)/);
   assert.match(a, /f\.locked \? 'Opens once paid'/, 'a finished document still opens only once paid');
 });
+
+test('the one box: a code for every tool, or only the chosen ones with the first one opening first', () => {
+  assert.equal(L.allCode('sample', { tabs: ['dv', 'total-loss', 'moto'] }), '<div data-ec-tool="all" data-firm="SAMPLE"></div>\n<script src="https://www.estimateconsultants.com/embed/ec-widget.js" async></script>');
+  assert.match(L.allCode('sample', { tabs: ['total-loss', 'dv', 'nope', 'dv'], theme: 'dark' }), /data-ec-tool="all" data-tools="total-loss,dv" data-firm="SAMPLE" data-theme="dark"/);
+  assert.match(L.allCode('sample', { color: '#1D3557', title: 'Your car & "what" <b>' }), /data-color="#1d3557" data-title="Your car &amp; &quot;what&quot; &lt;b&gt;">/);
+  assert.doesNotMatch(L.allCode('sample', { color: 'red"' }), /data-color/);
+});
