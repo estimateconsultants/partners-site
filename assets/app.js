@@ -128,7 +128,7 @@
       '<section class="card demo-get"><div class="card-b"><h3>What your firm gets</h3><ul>' +
       '<li>' + ic('gauge') + '<span>Actual appraised values online, before any payment</span></li>' +
       '<li>' + ic('file') + '<span>Diminished value appraisals, available instantly</span></li>' +
-      '<li>' + ic('file') + '<span>Certified total loss appraisals, most within 24 hours on business days</span></li>' +
+      '<li>' + ic('file') + '<span>Certified appraisals within 24 hours on business days, most the same day</span></li>' +
       '<li>' + ic('car') + '<span>The partner portal: every client\u2019s vehicle, value and document in one place</span></li>' +
       '<li>' + ic('code') + '<span>The tools on your own website</span></li></ul>' +
       '<button class="btn btn-p btn-w" type="button" id="demo-go">Sign in or set up your firm</button></div></section></div></div></div></section>';
@@ -534,11 +534,14 @@
     var o = f.orders, boxes = [], chosen = '';
     var rep = function (cents, btn) { return '<div class="p"><div class="ph"><h3>Non-certified appraisal</h3><span class="pr">' + L.money(cents) + '</span></div><ul><li>' + ic('check') + 'MarketTrue Market Value with every comparable vehicle and adjustment</li><li>' + ic('check') + 'Delivered right away</li><li>' + ic('check') + 'Not certified or signed</li><li>No money-back guarantee, and does not include appraisal clause work</li></ul>' + btn + '</div>'; };
     var cert = function (cents, btn) { return '<div class="p cert"><div class="ph"><h3>Certified appraisal</h3><span class="pr">' + (cents ? L.money(cents) : '') + '</span></div><ul><li>' + ic('check') + 'Reviewed, certified and signed by our appraiser</li><li>' + ic('check') + 'For the insurer, an appraisal clause or official use</li><li>' + ic('check') + 'Delivered here and to your client</li></ul>' + btn + '</div>'; };
+    // The certified copy is part of a firm's $299 diminished value appraisal (Kevin, Dec 30 2026): nothing to press.
+    var c = o.certify;
+    if (c && c.asked) return card('Certified appraisal', '<div class="chosen" style="margin-top:0">' + ic('check') + '<span>' + (c.sent ? 'Certified and emailed. It’s under Documents too.' : 'You will receive your certified copy by email ' + esc(c.when) + '.') + '</span></div>');
     if (o.dv && o.dv.options.length) {
       o.dv.options.forEach(function (x) {
         var on = o.dv.chosen && o.dv.chosen.key === x.key;
         // the one diminished value appraisal (Kevin, Dec 30 2026): $299, not certified, delivered when it is paid
-        if (x.one) { boxes.push('<div class="p cert"><div class="ph"><h3>Diminished Value Appraisal</h3><span class="pr">' + L.money(x.cents) + '</span></div><ul><li>' + ic('check') + 'Every vehicle and the math</li><li>' + ic('check') + 'Demand letter and claim guide</li><li>' + ic('check') + 'Delivered as soon as it is paid</li>' + (x.guarantee ? '<li>' + ic('check') + 'Money-back guarantee</li>' : '') + '</ul><button class="btn btn-p btn-w" data-dv="' + esc(x.key) + '">' + (on ? (o.dv.chosen.payable ? 'Pay ' + L.money(x.cents) : 'Chosen') : 'Get the appraisal') + '</button></div>'); return; }
+        if (x.one) { boxes.push('<div class="p cert"><div class="ph"><h3>Diminished Value Appraisal</h3><span class="pr">' + L.money(x.cents) + '</span></div><ul><li>' + ic('check') + 'Every vehicle and the math</li><li>' + ic('check') + 'Demand letter and claim guide</li><li>' + ic('check') + 'Delivered as soon as it is paid</li>' + (x.guarantee ? '<li>' + ic('check') + 'Money-back guarantee</li>' : '') + (c ? '<li>' + ic('check') + 'Certified copy ' + esc(c.when) + '</li>' : '') + '</ul><button class="btn btn-p btn-w" data-dv="' + esc(x.key) + '">' + (on ? (o.dv.chosen.payable ? 'Pay ' + L.money(x.cents) : 'Chosen') : 'Get the appraisal') + '</button></div>'); return; }
         var btn = '<button class="btn ' + (x.certified ? 'btn-p' : 'btn-o') + ' btn-w" data-dv="' + esc(x.key) + '">' + (on ? (o.dv.chosen.payable ? 'Pay ' + L.money(x.cents) : 'Chosen') : x.certified ? 'Order certified appraisal' : 'Get the non-certified appraisal') + '</button>';
         boxes.push(x.certified ? cert(x.cents, btn) : rep(x.cents, btn));
       });
@@ -576,7 +579,7 @@
         (f.locked ? '<span class="tk">' + ic('lock') + '</span>' : '<button class="btn btn-g" data-doc="' + esc(d.id) + '" data-name="' + esc(d.name) + '">' + ic('down') + '<span>Download</span></button>') + '</div>';
     }).join('');
     return '<section class="card trk"><div class="tp">' + thumb(f.id, f.vehicleKind, true) + '<div class="tt"><p>' + esc(f.service) + '</p><h2>' + esc(f.vehicle) + '</h2></div></div>' +
-      (li ? '<ol class="ts' + (many ? ' many' : '') + '">' + li + '</ol>' + (now ? '<p class="tn"' + (many ? '' : ' data-few="1"') + '><b>Now: ' + esc(now.name) + '</b>' + (now.note ? ' ' + esc(now.note) : '') + '</p>' : '') : '') +
+      (li ? '<ol class="ts' + (many ? ' many' : '') + '">' + li + '</ol>' + (now ? '<p class="tn"' + (many ? '' : ' data-few="1"') + '><b>Now: ' + esc(now.name) + '</b>' + (now.note ? ' ' + esc(now.note.replace('at the top of this page', 'under Order')) : '') + '</p>' : '') : '') +
       (inv || docs ? '<div class="tl2">' + inv + docs + '</div>' : '') + '</section>';
   }
   function updatesCard(f) {
