@@ -58,6 +58,12 @@
   function cleanVin(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 17); }
   function vinOk(v) { return /^[A-HJ-NPR-Z0-9]{17}$/.test(v); }
 
+  /** Today: the time; another day: the day and the time. */
+  function whenText(iso, now) {
+    var d = new Date(iso), n = new Date(now || Date.now()); if (isNaN(d)) return '';
+    var t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    return d.toDateString() === n.toDateString() ? t : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + t;
+  }
   function dateText(iso) {
     if (!iso) return '';
     var d = new Date(/T/.test(iso) ? iso : iso + 'T12:00:00');
@@ -77,7 +83,7 @@
   /** An invoice's line without the vehicle it already sits under. */
   function payTitle(d) { return docTitle(d) || 'Payment'; }
 
-  var api = { TABS: TABS, allCode: allCode, docTitle: docTitle, payTitle: payTitle, TOOLS: TOOLS, LOADER: LOADER, SITE: SITE, embedCode: embedCode, clientStartLink: clientStartLink, money: money, dollars: dollars, group: group, parts: parts, size64: size64, PART: PART, cleanVin: cleanVin, vinOk: vinOk, dateText: dateText, cleanCode: cleanCode, codeDigits: codeDigits, emailOk: emailOk, showGoogle: showGoogle };
+  var api = { TABS: TABS, allCode: allCode, docTitle: docTitle, payTitle: payTitle, TOOLS: TOOLS, LOADER: LOADER, SITE: SITE, embedCode: embedCode, clientStartLink: clientStartLink, money: money, dollars: dollars, whenText: whenText, group: group, parts: parts, size64: size64, PART: PART, cleanVin: cleanVin, vinOk: vinOk, dateText: dateText, cleanCode: cleanCode, codeDigits: codeDigits, emailOk: emailOk, showGoogle: showGoogle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PL = api;
 })(this);

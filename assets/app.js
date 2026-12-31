@@ -19,7 +19,7 @@
     code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>', gauge: '<path d="M4.5 16a8 8 0 1 1 15 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14.5" r="1.4"/>',
     file: '<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z"/><path d="M14 3.5V8h4M9.5 12.5h5M9.5 16h5"/>', up: '<path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/>',
     down: '<path d="M12 5v11M7.5 11.5L12 16l4.5-4.5M5 19h14"/>', cardi: '<rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M3.5 10h17M7 14.5h3"/>',
-    note: '<path d="M5 4.5h14v11l-4 4H5z"/><path d="M15 19.5v-4h4M8.5 9h7M8.5 12.5h5"/>', link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    msg: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>', note: '<path d="M5 4.5h14v11l-4 4H5z"/><path d="M15 19.5v-4h4M8.5 9h7M8.5 12.5h5"/>', link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>', out: '<path d="M14 5h4.5v14H14M10 8l-4 4 4 4M6 12h10"/>',
     left: '<path d="M14.5 6l-6 6 6 6"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
     firm: '<path d="M4 20h16M6 20V9l6-4 6 4v11M10 20v-5h4v5"/>', copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V5.5a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3"/>',
@@ -54,7 +54,7 @@
   }
 
   // ------------------------------------------------------------ shell
-  var NAV = [['#/', 'Vehicles', 'car'], ['#/add', 'Add vehicle', 'plus'], ['#/values', 'Check a value', 'gauge'], ['#/tools', 'Website tools', 'code'], ['#/visitors', 'Visitors', 'eye'], ['#/team', 'Team', 'team']];
+  var NAV = [['#/', 'Vehicles', 'car'], ['#/add', 'Add vehicle', 'plus'], ['#/messages', 'Messages', 'msg'], ['#/values', 'Check a value', 'gauge'], ['#/tools', 'Website tools', 'code'], ['#/visitors', 'Visitors', 'eye'], ['#/team', 'Team', 'team']];
   var NAV_OFFICE = [['#/', 'All vehicles', 'car'], ['#/firms', 'Firms', 'firm'], ['#/values', 'Check a value', 'gauge']];
   // The website's own photos (www.estimateconsultants.com/images/px), loaded at a sensible size.
   var PX = L.SITE + '/images/px/';
@@ -70,11 +70,15 @@
   function shell(active, body, head) {
     var nav = S.admin ? NAV_OFFICE : NAV;
     var links = nav.map(function (n) { return '<a href="' + n[0] + '"' + (n[0] === active ? ' class="on"' : '') + '>' + ic(n[2]) + esc(n[1]) + '</a>'; }).join('');
+    // On a phone: the app's bar at the bottom, the four used most and the rest under More.
+    var SHORT = { '#/': 'Vehicles', '#/add': 'Add', '#/values': 'Values' }, first = nav.slice(0, 4), rest = nav.slice(4), li = function (n) { return '<a href="' + n[0] + '"' + (n[0] === active ? ' class="on"' : '') + '>' + ic(n[2]) + '<span>' + esc(SHORT[n[0]] || n[1]) + '</span></a>'; };
+    var bar = first.map(li).join('') + (rest.length ? '<details class="more"><summary' + (rest.some(function (n) { return n[0] === active; }) ? ' class="on"' : '') + '><i></i><span>More</span></summary><div>' + rest.map(li).join('') + '</div></details>' : '');
     var sub = S.admin ? 'Office view' : (S.firm ? S.firm.name : '');
-    app.innerHTML = '<header class="hd"><div class="hd-in"><a class="brand" href="#/"><img src="/assets/shield.webp" alt="Estimate Consultants" width="34" height="40"><div class="bt"><b>Partner Portal</b><span>' + esc(sub) + '</span></div></a>' +
+    app.innerHTML = '<header class="hd"><div class="hd-in"><a class="brand" href="#/"><img src="/assets/shield-app.webp" alt="Estimate Consultants" width="38" height="38"><div class="bt"><b>Partner Portal</b><span>' + esc(sub) + '</span></div></a>' +
       '<nav class="nav" aria-label="Portal">' + links + '</nav><div class="hd-r"><div class="who"><b>' + esc(S.me.name || S.me.email) + '</b>' + esc(S.me.email) + '</div>' +
       '<button class="btn btn-o btn-s" id="so" title="Sign out">' + ic('out') + '<span>Sign out</span></button></div></div>' +
-      '<nav class="tabs-m" aria-label="Portal">' + links + '</nav></header>' + top(head) + '<main class="wrap" id="main">' + body + '</main>';
+      '</header><nav class="tabs-m" aria-label="Portal">' + bar + '</nav>' + top(head) + '<main class="wrap" id="main">' + body + '</main>';
+    badge();
     $('#so').onclick = function () { var b = this; busy(b, true); api('pt_signout').catch(function () {}).then(function () { signedOut(); }); };
   }
   function loading(active, head) { shell(active, '<div class="loader"></div>', head); }
@@ -90,7 +94,7 @@
       '<ul>' +
       '<li>' + ic('gauge') + '<div><b>Instant values</b>MarketTrue Market Value from matching vehicles for sale and sold near the client, not a formula.</div></li>' +
       '<li>' + ic('file') + '<div><b>Appraisals</b>Diminished value appraisals delivered instantly. Certified total loss appraisals reviewed and signed by our appraiser.</div></li>' +
-      '<li>' + ic('car') + '<div><b>Every file, one list</b>Status, payments, documents and notes for each client’s vehicle.</div></li>' +
+      '<li>' + ic('car') + '<div><b>Every file, one list</b>Status, payments, documents and messages for each client’s vehicle.</div></li>' +
       '<li>' + ic('code') + '<div><b>Tools for your website</b>Our value tools on your own site, under your firm’s name.</div></li>' +
       '</ul><p class="fine">Estimate Consultants is an independent vehicle appraisal firm, not a law firm, and does not give legal advice.</p></section>' +
       '<section class="si-r"><div class="si-card"><h2>Sign in</h2><p id="sip">Enter your work email and we’ll send you a sign-in code.</p>' +
@@ -265,11 +269,11 @@
     });
     var tabs = [['all', 'All'], ['action', 'Needs action'], ['work', 'In progress'], ['done', 'Done']].map(function (t) { return '<button data-f="' + t[0] + '" class="' + (S.filter === t[0] ? 'on' : '') + '">' + t[1] + '<span>' + counts[t[0]] + '</span></button>'; }).join('');
     var rows = shown.map(function (f) {
-      return '<tr data-id="' + esc(f.id) + '"><td class="cv">' + thumb(f.id, f.kind) + '<div class="c1"><b>' + esc(f.vehicle) + '</b><span>' + esc(f.service) + '</span></div></td><td class="c1"><b>' + esc(f.client || 'Client') + '</b><span>' + esc(f.id) + (S.admin ? ' · ' + esc(f.firm || '') : '') + '</span></td>' +
+      return '<tr data-id="' + esc(f.id) + '"><td class="cv">' + thumb(f.id, f.kind) + '<div class="c1"><b>' + esc(f.vehicle) + (f.unread ? '<span class="cnt" title="New message">' + f.unread + '</span>' : '') + '</b><span>' + esc(f.service) + '</span></div></td><td class="c1"><b>' + esc(f.client || 'Client') + '</b><span>' + esc(f.id) + (S.admin ? ' · ' + esc(f.firm || '') : '') + '</span></td>' +
         '<td><span class="st ' + esc(f.status.tone) + '">' + esc(f.status.label) + '</span></td><td>' + (f.due ? '<b class="amt">' + L.money(f.due) + '</b>' : '<span class="muted">—</span>') + '</td><td class="muted small">' + esc(L.dateText(f.added)) + '</td></tr>';
     }).join('');
     var cards = shown.map(function (f) {
-      return '<a href="#/v/' + encodeURIComponent(f.id) + '" class="cm">' + thumb(f.id, f.kind) + '<div><div class="t1"><b>' + esc(f.client || 'Client') + '</b>' + (f.due ? '<b class="amt">' + L.money(f.due) + '</b>' : '') + '</div><div class="t2">' + esc(f.vehicle) + '</div><div class="t2 small">' + esc(f.service) + (S.admin ? ' · ' + esc(f.firm || '') : '') + '</div><div class="t3"><span class="st ' + esc(f.status.tone) + '">' + esc(f.status.label) + '</span></div></div></a>';
+      return '<a href="#/v/' + encodeURIComponent(f.id) + '" class="cm">' + thumb(f.id, f.kind) + '<div><div class="t1"><b>' + esc(f.client || 'Client') + (f.unread ? '<span class="cnt">' + f.unread + '</span>' : '') + '</b>' + (f.due ? '<b class="amt">' + L.money(f.due) + '</b>' : '') + '</div><div class="t2">' + esc(f.vehicle) + '</div><div class="t2 small">' + esc(f.service) + (S.admin ? ' · ' + esc(f.firm || '') : '') + '</div><div class="t3"><span class="st ' + esc(f.status.tone) + '">' + esc(f.status.label) + '</span></div></div></a>';
     }).join('');
     var empty = !files.length
       ? '<div class="empty"><h3>No vehicles yet</h3><p>Add a client’s vehicle to see its value and order an appraisal. Clients who start with your firm’s link are added here too.</p>' + (S.admin ? '' : '<a class="btn btn-p" href="#/add">' + ic('plus') + 'Add vehicle</a>') + '</div>'
@@ -503,7 +507,7 @@
     var head = '<div class="vtop"><a class="back" href="#/">' + ic('left') + (S.admin ? 'All vehicles' : 'Vehicles') + '</a><div class="vh"><div class="vhl"><div><p class="eyebrow">' + esc(f.service) + '</p><h1>' + esc(f.client.name) + '</h1><div class="sub"><span>' + esc(f.vehicle) + '</span>' + (f.vin ? '<span>VIN ' + esc(f.vin) + '</span>' : '') + (S.admin && f.firm ? '<span>' + esc(f.firm.name) + '</span>' : '') + '</div></div></div><span class="st ' + esc(f.status.tone) + '" style="font-size:15px">' + esc(f.status.label) + '</span></div></div>';
     var noValue = !f.values.running && !f.values.dv && !f.values.ours && !f.values.asked && f.docs.length;   // finished by our appraiser: its documents say it
     var left = [trackCard(f), noValue ? '' : valueCard(f), orderCard(f), needsCard(f), updatesCard(f)].filter(Boolean).join('');
-    var right = [clientCard(f), notesCard(f), detailsCard(f)].filter(Boolean).join('');
+    var right = [messagesCard(f), clientCard(f), ownCard(f), detailsCard(f)].filter(Boolean).join('');
     shell('#/', '<div class="grid2"><div class="stack">' + left + '</div><div class="stack">' + right + '</div></div>', { html: head });
     loadPhotos([f.id]);
     wireVehicle();
@@ -609,10 +613,57 @@
     else b += '<form id="cef" class="row" style="margin-top:14px;flex-wrap:nowrap"><input class="in" type="email" name="e" placeholder="Client’s email" aria-label="Client’s email" style="min-height:38px"><button class="btn btn-o btn-s" type="submit">Save</button></form><p class="err" id="ceerr"></p>';
     return card('Client', b);
   }
-  function notesCard(f) {
-    var list = f.notes.map(function (n) { return '<div class="note ' + esc(n.side) + '"><div class="nh"><b>' + esc(n.name) + '</b><span>' + esc(L.dateText(n.at)) + '</span></div><p>' + esc(n.body) + '</p></div>'; }).join('');
-    return card('Notes', (list || '<p class="small muted">Notes between your firm and our office. Your client doesn’t see them.</p>') +
-      '<form id="nf" style="margin-top:14px"><textarea class="in" name="t" maxlength="2000" placeholder="Add a note" aria-label="Add a note" style="min-height:70px"></textarea><div class="row" style="margin-top:8px;justify-content:space-between"><span id="nsaved"></span><button class="btn btn-o btn-s" type="submit">Add note</button></div><p class="err" id="nerr"></p></form>');
+  // The conversation with our office, and the firm's own notes: two separate things, each under its own name.
+  function bubbles(f) {
+    return f.notes.map(function (n) { var me = n.side === (S.admin ? 'office' : 'firm'); return '<div class="msg' + (me ? ' me' : '') + '"><p>' + esc(n.body) + '</p><span>' + (me && !S.admin && S.me && n.name === (S.me.name || S.me.email) ? '' : esc(n.name) + ', ') + esc(L.whenText(n.at)) + (me ? (n.seen ? ', read' : ', sent') : '') + '</span></div>'; }).join('') || '<p class="small muted">No messages yet.</p>';
+  }
+  function messagesCard(f) {
+    return card(S.admin ? 'Messages' : 'Messages with Estimate Consultants', '<div class="msgs" id="msgs" role="log" aria-live="polite" tabindex="0" aria-label="Messages">' + bubbles(f) + '</div>' +
+      '<form id="nf" class="compose"><textarea class="in" name="t" maxlength="2000" rows="2" placeholder="Write a message" aria-label="Write a message"></textarea><button class="btn btn-p btn-s" type="submit">Send</button></form><p class="err" id="nerr"></p>');
+  }
+  function ownList(f) { return (f.ownNotes || []).map(function (n) { return '<div class="note"><div class="nh"><b>' + esc(n.name) + '</b><span>' + esc(L.whenText(n.at)) + '</span></div><p>' + esc(n.body) + '</p></div>'; }).reverse().join(''); }
+  function ownCard(f) {
+    if (!f.ownNotes) return '';
+    return card('Your firm’s notes', '<form id="of" class="compose"><textarea class="in" name="t" maxlength="2000" rows="2" placeholder="Add a note" aria-label="Add a note for your firm"></textarea><button class="btn btn-o btn-s" type="submit">Save</button></form><p class="err" id="oerr"></p><div id="own">' + ownList(f) + '</div>');
+  }
+  var LIVE = null, UNREAD = 0;
+  function changeId() { return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); }
+  function badge() { $$('.nav a[href="#/messages"], .tabs-m a[href="#/messages"]').forEach(function (a) { var b = $('.cnt', a); if (!UNREAD) { if (b) b.remove(); return; } if (!b) { b = document.createElement('span'); b.className = 'cnt'; a.appendChild(b); } b.textContent = UNREAD; }); }
+  function readNow(f) { if (S.admin || !f.unread || document.visibilityState !== 'visible') return; f.unread = 0; api('pt_note_read', { fileId: f.id }).then(function () { UNREAD = Math.max(0, UNREAD - 1); badge(); }).catch(function () {}); }
+  /** While a vehicle is open: new messages show by themselves, and anything else that changed (a step, a value, a document, a payment) is drawn again, never over something being typed or sent. */
+  function live() {
+    clearTimeout(LIVE);
+    var id = CUR && CUR.id; if (!id) return;
+    LIVE = setTimeout(function () {
+      if (!CUR || CUR.id !== id || location.hash !== '#/v/' + encodeURIComponent(id)) return;
+      if (document.visibilityState !== 'visible' || CUR.values.running) return live();
+      api('pt_file', { fileId: id }).then(function (j) {
+        if (!CUR || CUR.id !== id || location.hash !== '#/v/' + encodeURIComponent(id)) return;
+        if (j.ok && j.file) {
+          var strip = function (x) { var y = Object.assign({}, x); delete y.notes; delete y.unread; delete y.ownNotes; return JSON.stringify(y); }, was = CUR, other = strip(was) !== strip(j.file), a = document.activeElement;
+          var typing = $$('main textarea, main input:not([type=file])').some(function (x) { return x === a || (x.value && x.value !== x.defaultValue); }) || $('main .btn.busy, main [disabled]') || document.querySelector('dialog[open], .dlg');
+          if (other && !typing) { CUR = j.file; drawVehicle(); return; }
+          if (JSON.stringify(was.notes) !== JSON.stringify(j.file.notes)) { was.notes = j.file.notes; was.unread = j.file.unread; thread(was); readNow(was); }
+        }
+        live();
+      }).catch(function () { live(); });
+    }, 12000);
+  }
+  function thread(f) { var m = $('#msgs'); if (!m) return; var end = m.scrollHeight - m.scrollTop - m.clientHeight < 80; m.innerHTML = bubbles(f); if (end) m.scrollTop = m.scrollHeight; }
+  /** Messages: the last word on each vehicle, newest first. */
+  function messagesPage() {
+    if (!S.firm) { location.hash = '#/'; return; }
+    var head = { eyebrow: firmEyebrow(), title: 'Messages' };
+    loading('#/messages', head);
+    api('pt_inbox').then(function (j) {
+      if (location.hash !== '#/messages') return;
+      if (!j.ok) return shell('#/messages', '<div class="card card-b">' + esc(j.message || 'Messages are not available right now.') + '</div>', head);
+      var by = {}, list = [];
+      j.notes.forEach(function (n) { if (!by[n.fileId]) { by[n.fileId] = { n: n, u: 0 }; list.push(by[n.fileId]); } if (!n.read) by[n.fileId].u++; });
+      UNREAD = list.filter(function (x) { return x.u; }).length;
+      shell('#/messages', '<section class="card">' + (list.map(function (x) { var n = x.n; return '<a class="mrow' + (x.u ? ' new' : '') + '" href="#/v/' + encodeURIComponent(n.fileId) + '">' + thumb(n.fileId, '', false) + '<span class="mt"><span class="mh"><b>' + esc(n.client || n.vehicle) + '</b><span>' + esc(L.whenText(n.at)) + '</span></span><span class="ms">' + esc(n.vehicle) + '</span><span class="ml">' + (n.side === 'firm' ? esc((n.name || 'You') + ': ') : '') + esc(n.body) + '</span></span>' + (x.u ? '<span class="cnt">' + x.u + '</span>' : '') + '</a>'; }).join('') || '<div class="card-b"><p class="muted" style="margin:0">No messages yet. Open a vehicle to write to us about it.</p></div>') + '</section>', head);
+      badge(); loadPhotos(list.map(function (x) { return x.n.fileId; }));
+    }).catch(function () {});
   }
   function detailsCard(f) {
     return card('Details', '<dl class="kv"><dt>File</dt><dd>' + esc(f.id) + '</dd><dt>VIN</dt><dd>' + esc(f.vin) + '</dd>' + (f.mileage ? '<dt>Mileage</dt><dd>' + Number(f.mileage).toLocaleString('en-US') + '</dd>' : '') + (f.zip ? '<dt>ZIP</dt><dd>' + esc(f.zip) + '</dd>' : '') + (f.accState ? '<dt>Accident state</dt><dd>' + esc(f.accState) + '</dd>' : '') + '<dt>Added</dt><dd>' + esc(L.dateText(f.added)) + '</dd></dl>');
@@ -628,7 +679,19 @@
     $$('[data-send]').forEach(function (b) { b.onclick = function () { sendDialog(b); }; });
     var cl = $('#clink'); if (cl) cl.onclick = function () { busy(cl, true); api('pt_client_link', { fileId: id }).then(function (j) { busy(cl, false); if (!j.ok) return alert(j.message); copy(j.link); toast('Link copied'); }).catch(function () {}); };
     var cef = $('#cef'); if (cef) cef.onsubmit = function (e) { e.preventDefault(); var b = $('button', cef); busy(b, true); api('pt_client_save', { fileId: id, clientEmail: cef.e.value }).then(function (j) { busy(b, false); if (!j.ok) return errIn($('#ceerr'), j.message); refresh(j); toast('Saved'); }).catch(function () {}); };
-    var nf = $('#nf'); nf.onsubmit = function (e) { e.preventDefault(); var b = $('button', nf), t = nf.t.value.trim(); if (!t) return; busy(b, true); api('pt_note', { fileId: id, text: t }).then(function (j) { busy(b, false); if (!j.ok) return errIn($('#nerr'), j.message); refresh(j); toast('Note saved'); }).catch(function () {}); };
+    var m = $('#msgs'); m.scrollTop = m.scrollHeight; readNow(f); live();
+    var nf = $('#nf'), cid = changeId();
+    nf.onsubmit = function (e) {
+      e.preventDefault(); var b = $('button', nf), t = nf.t.value.trim(); if (!t || b.disabled) return; errIn($('#nerr'), ''); busy(b, true);
+      api('pt_note', { fileId: id, text: t, changeId: cid }).then(function (j) { busy(b, false); if (!j.ok) return errIn($('#nerr'), j.message); cid = changeId(); nf.t.value = ''; CUR.notes = j.file.notes; CUR.unread = j.file.unread; thread(CUR); m.scrollTop = m.scrollHeight; })
+        .catch(function (x) { if (x && x.message === 'session') return; busy(b, false); errIn($('#nerr'), 'Not sent. Check your connection and press Send again.'); });   // (the same id: it can't go twice)
+    };
+    nf.t.onkeydown = function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); nf.requestSubmit(); } };
+    var of = $('#of'), oid = changeId();
+    if (of) of.onsubmit = function (e) {
+      e.preventDefault(); var b = $('button', of), t = of.t.value.trim(); if (!t || b.disabled) return; errIn($('#oerr'), ''); busy(b, true);
+      api('pt_own_note', { fileId: id, text: t, changeId: oid }).then(function (j) { busy(b, false); if (!j.ok) return errIn($('#oerr'), j.message); oid = changeId(); of.t.value = ''; CUR.ownNotes = j.file.ownNotes; $('#own').innerHTML = ownList(CUR); }).catch(function (x) { if (x && x.message === 'session') return; busy(b, false); errIn($('#oerr'), 'Not saved. Check your connection and try again.'); });
+    };
     $$('[data-doc]').forEach(function (b) { b.onclick = function () { download(b, 'pt_doc', { fileId: id, docId: b.getAttribute('data-doc') }, b.getAttribute('data-name')); }; });
     $$('input[type=file][data-need]').forEach(function (inp) { inp.onchange = function () { upload(inp); }; });
   }
@@ -721,6 +784,21 @@
     shell('#/values', '<div class="card"><div class="toolbar"><div class="seg">' + tabs + '</div></div><div class="card-b"><p class="small muted" style="margin-bottom:12px">' + esc(tool.text) + '</p><div data-ec-tool="' + esc(VAL_TOOL) + '" data-in="portal"' + (code ? ' data-firm="' + esc(code) + '"' : '') + '><div class="loader"></div></div></div></div>', { eyebrow: firmEyebrow(), title: 'Check a value', sub: 'Our live tools, the same ones on estimateconsultants.com. Free values from current market data; reports ordered here are linked to your firm.' });
     $$('.seg button').forEach(function (b) { b.onclick = function () { VAL_TOOL = b.getAttribute('data-t'); valuesPage(); }; });
     mountWidgets();
+    runsCard();
+  }
+  // The values this person ran, wherever they ran them: here, the website or the phone app (Kevin, Dec 31 2026). One already on a vehicle opens it.
+  var RUNS = null;
+  function runsCard() {
+    if (S.admin) return;
+    function put() {
+      var m = $('#main'), o = $('#runs'); if (!m || !RUNS || !RUNS.length || location.hash.indexOf('#/values') !== 0) return;
+      var h = '<h3 class="rh">Your values</h3><div class="runs">' + RUNS.slice(0, 20).map(function (r) {
+        var go = r.fileId ? '#/v/' + encodeURIComponent(r.fileId) : String(r.link || '').indexOf(L.SITE + '/') === 0 ? r.link : '', d = new Date(r.at);
+        var inn = '<span><b>' + esc(r.car) + '</b><small>' + (r.kind === 'dv' ? 'Diminished value' : 'MarketTrue Market Value') + (isNaN(d) ? '' : ', ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + '</small></span><strong>' + L.dollars(r.value) + '</strong>';
+        return go ? '<a href="' + esc(go) + '"' + (r.fileId ? '' : ' target="_blank" rel="noopener"') + '>' + inn + '</a>' : '<div>' + inn + '</div>'; }).join('') + '</div>';
+      if (!o) { o = document.createElement('div'); o.id = 'runs'; o.className = 'card card-b'; o.style.marginTop = '16px'; m.appendChild(o); } o.innerHTML = h;
+    }
+    put(); api('pt_runs').then(function (j) { if (j && j.ok) { RUNS = j.runs || []; put(); } }).catch(function () {});
   }
   var ONE = false, COLOR = '', TITLE = '', PICK = L.TABS.map(function (t) { return t.id; });   // the box: which tools (the first ticked opens first), the firm's color and heading
   try { var bx = JSON.parse(localStorage.getItem(KEY + '_box') || 'null'); if (bx) { var pk = PICK.filter(function (x) { return bx.p.indexOf(x) >= 0; }); if (pk.length) PICK = pk; COLOR = String(bx.c || ''); TITLE = String(bx.t || ''); } } catch (e) {}
@@ -813,7 +891,7 @@
 
   // ------------------------------------------------------------ routes
   function route() {
-    clearTimeout(POLL);
+    clearTimeout(POLL); clearTimeout(LIVE);
     $$('.dlg-bg').forEach(function (d) { d.remove(); });
     var h = location.hash || '#/';
     if (/^#\/(c|o)\//.test(h)) {
@@ -830,6 +908,7 @@
     var m;
     if ((m = /^#\/v\/(.+)$/.exec(h))) return vehiclePage(decodeURIComponent(m[1]));
     if (h === '#/add') return addPage();
+    if (h === '#/messages') return messagesPage();
     if (h === '#/values') return valuesPage();
     if (h === '#/tools') return toolsPage();
     if (h === '#/visitors') return visitorsPage();
