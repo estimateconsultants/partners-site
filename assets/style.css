@@ -442,6 +442,7 @@ details.one>summary{list-style:none;justify-content:space-between}details.one>su
 .t1-t{font-weight:600;font-size:16px;color:#86601a;margin:0 0 3px}.t1-bars{margin:22px 0 0}
 .t1-r{margin:0 0 17px}.t1-r:last-child{margin:0}.t1-r p{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px;margin:0;font-size:15px;color:#4f5b55}.t1-r b{font-weight:700;font-size:17px;color:#12211a;white-space:nowrap;font-variant-numeric:tabular-nums}.t1-r.g span{color:#86601a;font-weight:600}
 .t1-r i{display:block;height:16px;margin-top:6px;border-radius:9px;overflow:hidden;background:#e8ede8}.t1-r u{display:block;height:100%;border-radius:9px;background:#a6b2a9;text-decoration:none}.t1-r.g u{background:linear-gradient(180deg,#ecca86,#c1903d)}.t1-r.o u{background:linear-gradient(180deg,#38a06b,#1f7a4d)}
+small.t1-af{display:block;margin:5px 0 0;font-size:13.5px;line-height:1.4;font-weight:500;color:#36423c}
 .t1-bars+.vnote{margin-top:14px}
 @media (max-width:720px){.trk .tp{min-height:240px}}
 .card.trk .tn[data-few] b,.card.trk .tn b{color:#1f6b45}
