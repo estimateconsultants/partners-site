@@ -253,9 +253,10 @@ table.lst{width:100%;border-collapse:collapse}
 .si-form .resend[disabled]{color:var(--muted);opacity:1;background:transparent}
 .or{display:flex;align-items:center;gap:12px;margin:24px 0 16px;color:var(--muted);font-size:13px}
 .or::before,.or::after{content:'';flex:1;border-top:1px solid var(--line)}
-.gbtn{min-height:44px;display:flex;justify-content:center}.gbtn[hidden],.abtn[hidden]{display:none}
-/* Continue with Apple: Apple's own black button, the size of Google's */
-.abtn{height:40px;width:100%;max-width:320px;margin:8px auto 0;cursor:pointer}.abtn #appleid-signin{width:100%;height:100%}
+.gbtn{min-height:52px;display:flex;justify-content:center}.gbig{height:40px;transform:scale(1.3);transform-origin:50% 0;color-scheme:light}
+.gbtn[hidden],.abtn[hidden]{display:none}
+/* Continue with Apple: Apple's own black button, the size of Google's as it is drawn here (its width is set beside Google's, assets/app.js) */
+.abtn{height:52px;width:100%;max-width:520px;margin:12px auto 0;cursor:pointer}.gbtn[hidden]+.abtn{margin-top:0}.abtn #appleid-signin{width:100%;height:100%}
 .dev{margin-top:22px;padding-top:16px;border-top:1px dashed var(--line)}
 
 /* dialog */

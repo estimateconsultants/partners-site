@@ -196,15 +196,18 @@
     };
   }
 
+  /** Google's button before it is drawn 1.3 times larger: the width of the form, within what Google allows. */
+  function gWide() { return Math.min(400, Math.max(200, Math.floor($('#gwrap').getBoundingClientRect().width / 1.3) || 300)); }
   function googleButton() {
     $('#gwrap').hidden = false; $('#gbtn').hidden = false;
     $('#gbtn').innerHTML = '<div class="loader" style="padding:6px 0"></div>';
     loadGoogle(function () {
       try {
         window.google.accounts.id.initialize({ client_id: S.google, callback: function (r) { googleDone(r.credential); }, ux_mode: 'popup', auto_select: false });
-        $('#gbtn').innerHTML = '';
-        var w = Math.min(320, Math.max(200, Math.floor($('#gbtn').getBoundingClientRect().width) || 320));
-        window.google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular', width: w });
+        // Google draws its button 40 pixels tall: drawn larger so it is as easy to press as ours (Kevin, Jan 1 2027).
+        var w = gWide();
+        $('#gbtn').innerHTML = '<div class="gbig" style="width:' + w + 'px"></div>';
+        window.google.accounts.id.renderButton($('#gbtn .gbig'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular', width: w });
       } catch (e) { $('#gbtn').innerHTML = '<p class="small muted">Google sign-in didn’t load. Reload the page to try again.</p>'; }
     });
   }
@@ -235,13 +238,15 @@
       try {
         a.init({ clientId: o.id, scope: 'name email', redirectURI: location.origin + '/signin-apple', state: o.state, nonce: o.nonce, usePopup: true });
         if (!again) {
-          slot.innerHTML = '<div id="appleid-signin" data-color="black" data-border="false" data-type="continue" data-border-radius="4" data-width="100%" data-height="100%"></div>';
+          // the same words, size and corners as Google's button above it (drawn 1.3 times larger: 4 becomes 5)
+          $('#gwrap').hidden = false; slot.style.width = gWide() * 1.3 + 'px';
+          slot.innerHTML = '<div id="appleid-signin" data-color="black" data-border="false" data-type="sign-in" data-border-radius="5" data-width="100%" data-height="100%"></div>';
           a.renderButton();
-          if (!slot.querySelector('#appleid-signin > *')) return;
+          if (!slot.querySelector('#appleid-signin > *')) { $('#gwrap').hidden = $('#gbtn').hidden; return; }
           // our own handler opens the pop-up, once, whatever Apple's script listens to
           var go = function (e) { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); appleGo(); };
           slot.addEventListener('click', go, true); slot.addEventListener('keydown', go, true);
-          $('#gwrap').hidden = false; slot.hidden = false;
+          slot.hidden = false;
         }
       } catch (e) { return; }
       clearTimeout(offerTimer);   // an offer is good for an hour: a page left open asks for a new one
@@ -260,7 +265,7 @@
     window.AppleID.auth.signIn().then(function (r) {
       var x = (r && r.authorization) || {}, n = (r && r.user && r.user.name) || {};
       if (!x.id_token || x.state !== o.state) return signinPage(APPLE_BAD);
-      return api('pt_apple_web', { state: x.state, identityToken: x.id_token, name: [n.firstName, n.lastName].filter(Boolean).join(' ').slice(0, 80) }).then(function (j) {
+      return api('pt_apple_web', { state: x.state, identityToken: x.id_token, code: x.code, name: [n.firstName, n.lastName].filter(Boolean).join(' ').slice(0, 80) }).then(function (j) {
         if (j.ok) { keep(j); return route(); }
         if (j.reason === 'link' && j.ticket) return appleLink(j.ticket);
         signinPage(j.message || APPLE_BAD);
