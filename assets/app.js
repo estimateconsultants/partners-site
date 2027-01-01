@@ -117,7 +117,6 @@
       if (S.dev) devButtons();
       if (L.showGoogle(S.google)) googleButton();
       if (L.showApple(j.apple)) appleButton(j.apple, false);
-      if (L.showApple(j.apple)) $('#ors').textContent = 'or';
     }).catch(function () {});
   }
 
@@ -239,14 +238,14 @@
         a.init({ clientId: o.id, scope: 'name email', redirectURI: location.origin + '/signin-apple', state: o.state, nonce: o.nonce, usePopup: true });
         if (!again) {
           // the same words, size and corners as Google's button above it (drawn 1.3 times larger: 4 becomes 5)
-          $('#gwrap').hidden = false; slot.style.width = gWide() * 1.3 + 'px';
+          $('#gwrap').hidden = false; slot.hidden = false; slot.style.width = gWide() * 1.3 + 'px';
           slot.innerHTML = '<div id="appleid-signin" data-color="black" data-border="false" data-type="sign-in" data-border-radius="5" data-width="100%" data-height="100%"></div>';
           a.renderButton();
-          if (!slot.querySelector('#appleid-signin > *')) { $('#gwrap').hidden = $('#gbtn').hidden; return; }
+          if (!slot.querySelector('#appleid-signin > *')) { slot.hidden = true; $('#gwrap').hidden = $('#gbtn').hidden; return; }
+          $('#ors').textContent = 'or';
           // our own handler opens the pop-up, once, whatever Apple's script listens to
           var go = function (e) { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); appleGo(); };
           slot.addEventListener('click', go, true); slot.addEventListener('keydown', go, true);
-          slot.hidden = false;
         }
       } catch (e) { return; }
       clearTimeout(offerTimer);   // an offer is good for an hour: a page left open asks for a new one
