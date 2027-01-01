@@ -199,9 +199,10 @@
     loadGoogle(function () {
       try {
         window.google.accounts.id.initialize({ client_id: S.google, callback: function (r) { googleDone(r.credential); }, ux_mode: 'popup', auto_select: false });
-        $('#gbtn').innerHTML = '';
-        var w = Math.min(320, Math.max(200, Math.floor($('#gbtn').getBoundingClientRect().width) || 320));
-        window.google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular', width: w });
+        // Google draws its button 40 pixels tall: drawn larger so it is as easy to press as ours (Kevin, Jan 1 2027).
+        var w = Math.min(400, Math.max(200, Math.floor($('#gbtn').getBoundingClientRect().width / 1.3) || 300));
+        $('#gbtn').innerHTML = '<div class="gbig" style="width:' + w + 'px"></div>';
+        window.google.accounts.id.renderButton($('#gbtn .gbig'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular', width: w });
       } catch (e) { $('#gbtn').innerHTML = '<p class="small muted">Google sign-in didn’t load. Reload the page to try again.</p>'; }
     });
   }
