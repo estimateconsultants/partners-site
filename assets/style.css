@@ -420,7 +420,7 @@ table.lst{width:100%;border-collapse:collapse}
 .tks{margin:14px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden}.tk{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:4px 12px}.tk+.tk{border-top:1px solid var(--line2)}.tk label{display:flex;align-items:center;gap:10px;font-weight:550;cursor:pointer;min-height:38px}.tk input{width:18px;height:18px;accent-color:var(--green)}
 details.one{margin-top:16px}details.one>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .vis-h{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.vis-h p a{overflow-wrap:anywhere}.vis-v{display:flex;flex-wrap:wrap;gap:10px 28px;margin:12px 0 8px}.vis-v span{display:block;font-size:13px;color:var(--muted)}.vis-v b{font:700 18px var(--disp)}
-@media (min-width:981px) and (max-width:1320px){.hd .who{display:none}}
+@media (min-width:981px) and (max-width:1500px){.hd .who{display:none}}
 .bxc{display:flex;align-items:center;gap:12px;margin:12px 0 14px;font-weight:550}.bxc input{width:52px;height:38px;padding:3px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer}
 .tl-act{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 10px}label.tk{justify-content:flex-start;gap:10px;font-weight:550;cursor:pointer}.tool .l .f{margin:0}
 .hows{margin:4px 0 12px;font-size:14px;line-height:1.5}.hows dt{font-weight:600;margin-top:8px}.hows dd{margin:0;color:var(--soft)}.lnk{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.lnk .btn{flex:none}
