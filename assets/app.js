@@ -516,9 +516,9 @@
   function card(title, body, extra) { return '<section class="card"><div class="card-h"><h2>' + title + '</h2>' + (extra || '') + '</div><div class="card-b">' + body + '</div></section>'; }
   var BEFORE = 'Before sales tax, title and fees';
   // the bars of the website's result and its phone (Kevin, Dec 30 2026, 11:33 PM)
-  function barRow(k, label, amount, share) { return '<div class="t1-r ' + k + '"><p><span>' + label + '</span><b>' + amount + '</b></p><i aria-hidden="true"><u style="width:' + Math.max(2, Math.min(100, Math.round(share * 1000) / 10)) + '%"></u></i></div>'; }
+  function barRow(k, label, amount, share, after) { return '<div class="t1-r ' + k + '"><p><span>' + label + '</span><b>' + amount + '</b></p><i aria-hidden="true"><u style="width:' + Math.max(2, Math.min(100, Math.round(share * 1000) / 10)) + '%"></u></i>' + (after ? '<small class="t1-af">' + esc(after) + '</small>' : '') + '</div>'; }
   function valueCard(f) {
-    var v = f.values, b = '';
+    var v = f.values, b = '', af = v.after || {};   // (after: each value with tax, tag and title, less the deductible)
     if (v.running) {
       b = MTWORD + '<p style="font-weight:600">Finding matching vehicles near ' + esc(f.zip || 'the client') + '</p><div class="gauge"><div class="bar"><i style="width:' + v.running.pct + '%"></i></div><div class="gl"><span>Searching current listings and sales</span><b id="pct">' + v.running.pct + '%</b></div></div>';
     } else if (v.dv) {
@@ -526,8 +526,8 @@
         barRow('o', 'Value before the accident', L.dollars(v.dv.before), 1) + barRow('i', 'Value after repairs', L.dollars(v.dv.after), v.dv.after / v.dv.before) + '</div>';
     } else if (v.settle && v.ours) {
       var hi = Math.max(v.theirs || 0, v.ours, v.settle.high), rg = L.dollars(v.settle.low) + ' to ' + L.dollars(v.settle.high);
-      b = '<p class="t1-t">Estimated appraisal clause settlement</p><div class="big rg">' + rg + '</div><p class="small muted" style="margin-top:6px">These cases usually settle roughly halfway between the insurer’s value and our value.</p><div class="t1-bars">' + (v.theirs ? barRow('i', 'Insurer’s value', L.dollars(v.theirs), v.theirs / hi) : '') +
-        barRow('g', 'Estimated settlement', rg, (v.settle.low + v.settle.high) / 2 / hi) + barRow('o', 'MarketTrue Market Value', L.dollars(v.ours), v.ours / hi) + '</div><p class="vnote">All values ' + BEFORE.toLowerCase() + ', and before the deductible. Our value is not the amount your client will receive.</p>';
+      b = '<p class="t1-t">Estimated appraisal clause settlement</p><div class="big rg">' + rg + '</div><p class="small muted" style="margin-top:6px">These cases usually settle roughly halfway between the insurer’s value and our value.</p><div class="t1-bars">' + (v.theirs ? barRow('i', 'Insurer’s value', L.dollars(v.theirs), v.theirs / hi, af.theirs) : '') +
+        barRow('g', 'Estimated settlement', rg, (v.settle.low + v.settle.high) / 2 / hi, af.settle) + barRow('o', 'MarketTrue Market Value', L.dollars(v.ours), v.ours / hi, af.ours) + '</div><p class="vnote">' + (v.after ? 'The amounts in bold are before' : 'All values before') + ' sales tax, title and tag fees and the deductible. Our value is not likely to be the amount your client receives.</p>';
     } else if (v.ours) {
       b = MTWORD + '<div class="big">' + L.dollars(v.ours) + '</div><p class="vnote">' + BEFORE + '. For a vehicle in good condition.</p>' + (v.theirs ? '<div class="vrow" style="margin-top:12px"><span>Insurer’s value</span><b>' + L.dollars(v.theirs) + '</b></div>' : '');
     } else if (v.asked) {
