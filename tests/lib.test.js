@@ -88,6 +88,8 @@ test('Continue with Apple: only with a whole offer from the server, loaded only 
   const read = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f), 'utf8'), js = read('assets/app.js');
   assert.equal(read('index.html').includes('appleid'), false); assert.equal(js.split('loadApple(').length, 3); assert.equal(js.split('appleButton(').length, 4, 'the offer, the hourly refresh, the function');
   assert.match(js, /if \(L\.showApple\(j\.apple\)\) appleButton\(j\.apple, false\)/); assert.match(js, /x\.state !== o\.state\) return signinPage/);
+  const css = read('assets/style.css'), k = Number(/\.gbig\{height:40px;transform:scale\(([\d.]+)\)/.exec(css)[1]); assert.equal(Math.round(40 * k), Number(/\.abtn\{height:(\d+)px/.exec(css)[1]), 'as tall as Google\'s'); assert.ok(js.includes(`gWide() * ${k} + 'px'`), 'and as wide');
+  assert.match(js, /data-type="sign-in"/); assert.match(js, /text: 'signin_with'/); assert.match(js, /identityToken: x\.id_token, code: x\.code, name:/);
   const csp = JSON.parse(read('vercel.json')).headers[0].headers.find((h) => h.key === 'Content-Security-Policy').value.split('; ').filter((d) => /apple/.test(d));
   assert.equal(csp.length, 1); assert.match(csp[0], /^script-src .*https:\/\/appleid\.cdn-apple\.com\/appleauth\/ /);
 });
