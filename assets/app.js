@@ -59,7 +59,6 @@
   // The website's own photos (www.estimateconsultants.com/images/px), loaded at a sensible size.
   var PX = L.SITE + '/images/px/';
   var BAND_IMG = '<img class="bg" src="' + PX + '38574169-900.webp" srcset="' + PX + '38574169-700.webp 700w, ' + PX + '38574169-1600.webp 1600w" sizes="100vw" alt="" decoding="async" fetchpriority="low">';
-  var SIGNIN_IMG = '<img class="bg" src="' + PX + '9661492-700.webp" srcset="' + PX + '9661492-700.webp 700w, ' + PX + '9661492-1600.webp 1600w" sizes="(max-width:980px) 100vw, 55vw" alt="" decoding="async">';
   /** The page-top band: {eyebrow, title, sub (html), acts (html)} or {html}. */
   function top(h) {
     if (!h) return '<section class="band">' + BAND_IMG + '<div class="band-in"></div></section>';
@@ -88,15 +87,11 @@
   // (Google's script is loaded only then).
   var RESEND_S = 30;
   function signinPage(msg) {
-    app.innerHTML = '<div class="si"><section class="si-l">' + SIGNIN_IMG + '<a class="brand" href="#/"><img src="/assets/shield.webp" alt="" width="34" height="40"><div class="bt"><b>Estimate Consultants</b><span>Partner Portal</span></div></a>' +
-      '<p class="eyebrow">Partner Portal</p><h1>Your clients’ vehicles, appraisals and documents in one place.</h1>' +
-      '<p class="lede">For firms that work with Estimate Consultants. Add a client’s vehicle and see its value from current market data, order the appraisal it needs, and follow every file to the finished documents.</p>' +
-      '<ul>' +
-      '<li>' + ic('gauge') + '<div><b>Instant values</b>MarketTrue Market Value from matching vehicles for sale and sold near the client, not a formula.</div></li>' +
-      '<li>' + ic('file') + '<div><b>Appraisals</b>Diminished value appraisals delivered instantly. Certified total loss appraisals reviewed and signed by our appraiser.</div></li>' +
-      '<li>' + ic('car') + '<div><b>Every file, one list</b>Status, payments, documents and messages for each client’s vehicle.</div></li>' +
-      '<li>' + ic('code') + '<div><b>Tools for your website</b>Our value tools on your own site, under your firm’s name.</div></li>' +
-      '</ul><p class="fine">Estimate Consultants is an independent vehicle appraisal firm, not a law firm, and does not give legal advice.</p></section>' +
+    // The client portal's start page, for firms (Kevin, Jan 1 2027, 9:56 PM: "That page looks really, really good. We need to draw inspiration from that page for our other pages and our apps"): one deep green stage,
+    // the headline, the car (Toyota Camry, CC0) standing on it, and the way in. What a firm gets is on the light part under it.
+    app.innerHTML = '<div class="si"><a class="brand" href="#/"><img src="/assets/shield.webp" alt="" width="34" height="40"><div class="bt"><b>Estimate Consultants</b><span>Partner Portal</span></div></a>' +
+      '<div class="si-in"><section class="si-l"><h1>Your clients’ vehicles, appraisals and documents in one place.</h1>' +
+      '<div class="si-car" aria-hidden="true"><i></i><img src="/assets/stage-camry-900.webp" srcset="/assets/stage-camry-640.webp 640w, /assets/stage-camry-900.webp 900w" sizes="(max-width:980px) 78vw, 540px" width="900" height="486" alt="" fetchpriority="high"></div></section>' +
       '<section class="si-r"><div class="si-card"><h2>Sign in</h2><p id="sip">Enter your work email and we’ll send you a sign-in code.</p>' +
       '<form id="ef" class="si-form" novalidate><label class="f"><span>Email</span><input class="in" id="em" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" required></label>' +
       '<p class="err" id="eerr"></p><button class="btn btn-p btn-w" type="submit" id="esend">Send code</button></form>' +
@@ -107,7 +102,13 @@
       '<div id="gwrap" hidden><div class="or"><span>or sign in with Google</span></div><div class="gbtn" id="gbtn"></div></div>' +
       '<p class="err" id="serr">' + esc(msg || '') + '</p>' +
       '<p class="small muted" style="margin-top:22px">New firm? Sign in and set up your firm’s account in one step. Questions? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a>.</p>' +
-      '<div id="devbox"></div></div></section></div>' + demoSection();
+      '<div id="devbox"></div></div></section></div></div>' +
+      '<section class="si-on"><div class="si-on-in"><p class="lede">For firms that work with Estimate Consultants. Add a client’s vehicle and see its value from current market data, order the appraisal it needs, and follow every file to the finished documents.</p><ul>' +
+      '<li>' + ic('gauge') + '<div><b>Instant values</b>MarketTrue Market Value from matching vehicles for sale and sold near the client, not a formula.</div></li>' +
+      '<li>' + ic('file') + '<div><b>Appraisals</b>Diminished value appraisals delivered instantly. Certified total loss appraisals reviewed and signed by our appraiser.</div></li>' +
+      '<li>' + ic('car') + '<div><b>Every file, one list</b>Status, payments, documents and messages for each client’s vehicle.</div></li>' +
+      '<li>' + ic('code') + '<div><b>Tools for your website</b>Our value tools on your own site, under your firm’s name.</div></li>' +
+      '</ul><p class="fine">Estimate Consultants is an independent vehicle appraisal firm, not a law firm, and does not give legal advice.</p></div></section>' + demoSection();
     codeForm();
     mountWidgets(); // the demo's live diminished value tool (no firm code)
     $('#demo-go').onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); var e = $('#em'); if (e && !$('#ef').hidden) e.focus({ preventScroll: true }); };
@@ -200,8 +201,8 @@
       try {
         window.google.accounts.id.initialize({ client_id: S.google, callback: function (r) { googleDone(r.credential); }, ux_mode: 'popup', auto_select: false });
         $('#gbtn').innerHTML = '';
-        var w = Math.min(320, Math.max(200, Math.floor($('#gbtn').getBoundingClientRect().width) || 320));
-        window.google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular', width: w });
+        var w = Math.min(400, Math.max(200, Math.floor($('#gbtn').getBoundingClientRect().width) || 320));
+        window.google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width: w });
       } catch (e) { $('#gbtn').innerHTML = '<p class="small muted">Google sign-in didn’t load. Reload the page to try again.</p>'; }
     });
   }
