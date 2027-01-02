@@ -91,7 +91,7 @@
     // the headline, the car (Toyota Camry, CC0) standing on it, and the way in. What a firm gets is on the light part under it.
     app.innerHTML = '<div class="si"><a class="brand" href="#/"><img src="/assets/shield.webp" alt="" width="34" height="40"><div class="bt"><b>Estimate Consultants</b><span>Partner Portal</span></div></a>' +
       '<div class="si-in"><section class="si-l"><h1>Your clients’ vehicles, appraisals and documents in one place.</h1>' +
-      '<div class="si-car" aria-hidden="true"><i></i><img src="/assets/stage-camry-900.webp" srcset="/assets/stage-camry-640.webp 640w, /assets/stage-camry-900.webp 900w" sizes="(max-width:980px) 78vw, 540px" width="900" height="486" alt="" fetchpriority="high"></div></section>' +
+      '<div class="si-car" aria-hidden="true"><i></i><img src="/assets/stage-camry22-900.webp" srcset="/assets/stage-camry22-640.webp 640w, /assets/stage-camry22-900.webp 900w" sizes="(max-width:980px) 78vw, 540px" width="900" height="464" alt="" fetchpriority="high"></div></section>' +
       '<section class="si-r"><div class="si-card"><h2>Sign in</h2><p id="sip">Enter your work email and we’ll send you a sign-in code.</p>' +
       '<form id="ef" class="si-form" novalidate><label class="f"><span>Email</span><input class="in" id="em" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" required></label>' +
       '<p class="err" id="eerr"></p><button class="btn btn-p btn-w" type="submit" id="esend">Send code</button></form>' +
